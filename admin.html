@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>FutFamília · Painel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { padding-bottom: 40px; }
+    .painel-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 16px; }
+    .cards div { background: var(--card); border: 1px solid var(--linha); border-radius: 12px; padding: 14px; }
+    .cards small { display: block; color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+    .cards b { font: 700 28px var(--display); color: var(--ciano); }
+    .pedido { border-bottom: 1px solid var(--linha); padding: 10px 0; }
+    .pedido summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .pedido summary span { color: var(--suave); font-size: 14px; }
+    .pedido ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+    .busca { margin-bottom: 12px; }
+    #login form { display: grid; gap: 12px; max-width: 360px; }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="wrap">
+      <p class="marca-time">FutFamília</p>
+      <h1>Painel de pedidos</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="login" class="bloco">
+      <h2>Entrar</h2>
+      <form id="form-login">
+        <label>Senha do painel <input id="senha" type="password" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Entrar</button>
+        <p id="login-erro" class="dica" hidden></p>
+      </form>
+    </section>
+
+    <section id="painel" hidden>
+      <div class="painel-topo bloco">
+        <span class="dica" id="atualizado"></span>
+        <div>
+          <button type="button" id="recarregar" class="btn-sec" style="width:auto">Atualizar</button>
+          <button type="button" id="baixar" class="btn">Baixar Excel</button>
+        </div>
+      </div>
+      <div class="cards">
+        <div><small>Pedidos</small><b id="c-pedidos">0</b></div>
+        <div><small>Total geral</small><b id="c-total">R$ 0</b></div>
+        <div><small>Até 15/12</small><b id="c-p1">R$ 0</b></div>
+        <div><small>Até 15/01</small><b id="c-p2">R$ 0</b></div>
+        <div><small>Patrocínios</small><b id="c-patro">0/11</b></div>
+      </div>
+      <section class="bloco">
+        <h2>Pedidos</h2>
+        <input id="busca" class="busca" placeholder="Buscar por nome, telefone ou número do pedido">
+        <div id="lista"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="config.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="tabelas.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
