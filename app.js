@@ -375,6 +375,7 @@
       .then(function (d) {
         if (d.ok) return sucesso(d, pedido);
         if (d.erro === 'patrocinio_indisponivel') {
+          $('.patro').open = true;
           reservados = reservados.concat(d.ids);
           selecionados = selecionados.filter(function (id) { return d.ids.indexOf(id) < 0; });
           desenharPatrocinios();

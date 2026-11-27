@@ -279,3 +279,13 @@ legend { font-size: 14px; color: var(--suave); padding: 0; margin-bottom: 6px; }
   background: var(--ciano); color: #001a1a; font-weight: 600; padding: 10px 18px; border-radius: 999px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
 }
+
+/* ---------- patrocínio recolhido ---------- */
+.patro > summary { list-style: none; cursor: pointer; display: grid; gap: 8px; }
+.patro > summary::-webkit-details-marker { display: none; }
+.patro > summary h2 { margin: 0; }
+.patro-chamada { color: var(--suave); font-size: 14px; }
+.patro-abrir { justify-self: start; color: var(--ciano); font-weight: 600; font-size: 14px; }
+.patro-abrir::after { content: ' ▾'; }
+.patro[open] .patro-abrir { font-size: 0; }
+.patro[open] .patro-abrir::after { content: 'Fechar ▴'; font-size: 14px; }
