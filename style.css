@@ -82,8 +82,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--ciano); out
 /* vitrine */
 .vitrine { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .foto { margin: 0; background: var(--card-2); border-radius: 12px; overflow: hidden; border: 1px solid var(--linha); }
-.foto img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #0a0c0f; }
-.foto.sem-foto img { display: none; }
+.foto a { display: block; background: #fff; }
+.foto img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; padding: 6px; }
 .foto figcaption { padding: 10px 12px; font-size: 14px; }
 .foto figcaption strong { display: block; }
 .foto figcaption span { color: var(--suave); }

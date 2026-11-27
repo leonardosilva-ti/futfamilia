@@ -30,13 +30,13 @@ var API_URL = 'https://script.google.com/macros/s/XXXX/exec';
 
 ## 3. Imagens
 
-Coloque em `img/`:
+As fotos dos kits ficam em `img/` (JPG otimizado; originais em `img/originais/`, fora do git):
 
 - `kit-novo.jpg`: kit completo novo
 - `kit-antigo.jpg`: uniforme antigo
 - `agasalho.jpg`: agasalho
 
-Também aceita `.png` ou `.webp`. Enquanto a imagem não existir, ela fica escondida.
+Para trocar uma foto, substitua o arquivo mantendo o mesmo nome.
 A `img/uniforme-patrocinios.png` já está no lugar.
 
 ## 4. GitHub Pages

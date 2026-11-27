@@ -23,16 +23,6 @@
     return e;
   }
 
-  // ---------- imagens dos kits (jpg, png ou webp; esconde se não houver) ----------
-  $$('img[data-src]').forEach(function (img) {
-    var exts = ['jpg', 'png', 'webp', 'jpeg'], i = 0;
-    img.onerror = function () {
-      i++;
-      if (i < exts.length) img.src = img.dataset.src + '.' + exts[i];
-      else img.closest('figure').classList.add('sem-foto');
-    };
-    img.src = img.dataset.src + '.' + exts[0];
-  });
 
   // ---------- telefone ----------
   $('#telefone').addEventListener('input', function (e) {
