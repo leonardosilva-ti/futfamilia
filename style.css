@@ -368,3 +368,16 @@ body.sem-barra { padding-bottom: 40px; }
 .topo-marca h1 { margin-bottom: 0; }
 .topo-marca + .sub { margin-top: 14px; }
 @media (min-width: 600px) { .topo-marca .logo { width: 96px; height: 96px; } }
+
+/* ---------- avisos de produto ---------- */
+.aviso-ilustrativa { margin: -6px 0 12px; font-size: 12px; color: #ffd36b; }
+.aviso-ilustrativa b { font-weight: 700; }
+.aviso-minimo { background: #2a2208; border: 1px solid #6b5313; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 13px; color: #f3e2b0; }
+.aviso-minimo p { margin: 0 0 6px; }
+.aviso-minimo strong { display: block; color: #ffd36b; }
+.aviso-minimo.ok { background: #0b2a1a; border-color: #1f6b43; color: #bfe9d2; }
+.aviso-minimo.ok strong { color: #6be0a1; }
+.barra-minimo { height: 6px; background: rgba(0, 0, 0, .35); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.barra-minimo i { display: block; height: 100%; background: currentColor; }
+.aviso-minimo .barra-minimo i { background: #ffd36b; }
+.aviso-minimo.ok .barra-minimo i { background: #6be0a1; }

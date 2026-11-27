@@ -291,3 +291,15 @@ test('consultarPedido só com número: leitura, telefone mascarado, sem edição
   assert.equal(post(ctx, { acao: 'consultarPedido' }).erro, 'nao_encontrado');
   assert.equal(post(ctx, { acao: 'editarMeuPedido', id: 'FF-0001', pedido: pedido() }).erro, 'nao_encontrado');
 });
+
+test('total de agasalhos aparece no status público, em Meu pedido e no painel', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const status = () => resposta(ctx.doGet({ parameter: { acao: 'patrocinios' } }));
+  assert.equal(status().agasalhos, 0);
+  post(ctx, pedido()); // 1 agasalho (blusa, qtd 1)
+  post(ctx, pedido({ pessoas: [{ nome: 'X', modelo: 'Masculino', qtd: 3, agasalho: { opcao: 'calca', tamCalca: 'G' } }] }));
+  assert.equal(status().agasalhos, 4);
+  assert.equal(post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11988887777' }).agasalhosTotal, 4);
+  assert.equal(post(ctx, { acao: 'admin', senha: props.SENHA_PAINEL }).agasalhosTotal, 4);
+});

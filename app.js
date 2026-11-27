@@ -6,13 +6,15 @@
   var selecionados = [];
   var carrinho = []; // cada item é uma "pessoa" do catálogo com um único produto
   var atual = null;  // { chave, opcao } do produto aberto na janela
+  var agasalhosPedidos = null; // total de agasalhos já pedidos por todos (vem da planilha)
+  var MINIMO = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
 
   var LOJA = [
-    { chave: 'novo', titulo: 'Uniforme novo', foto: 'img/kit-novo.jpg', desc: 'Camiseta, calção e meião.',
+    { chave: 'novo', titulo: 'Uniforme novo', foto: 'img/kit-novo.jpg', desc: 'Camiseta, calção e meião.', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.',
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
     { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Camiseta, calção e meião. Mesmas medidas do novo.',
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
-    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.',
+    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
       opcoes: [['kit', 'Kit (jaqueta + calça)'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
   ];
 
@@ -56,6 +58,8 @@
         el('div', { class: 'produto-info' }, [
           el('h3', { text: prod.titulo }),
           el('p', { class: 'dica', text: prod.desc }),
+          prod.aviso ? el('p', { class: 'aviso-ilustrativa' }, [el('b', { text: 'Imagem ilustrativa: ' }), document.createTextNode(prod.aviso)]) : null,
+          prod.minimo ? el('div', { class: 'aviso-minimo', id: 'agasalho-minimo' }) : null,
           el('div', { class: 'opcoes-loja' }, botoes)
         ])
       ]));
@@ -291,7 +295,36 @@
     if (!ul.children.length) ul.appendChild(el('li', { class: 'vazio', text: 'Nenhum item escolhido ainda.' }));
   }
 
+  function agasalhosNoCarrinho() {
+    return carrinho.reduce(function (s, p) { return s + (p.agasalho ? (parseInt(p.qtd, 10) || 0) : 0); }, 0);
+  }
+
+  function atualizarMinimo() {
+    var box = $('#agasalho-minimo');
+    if (!box) return;
+    var meu = agasalhosNoCarrinho();
+    box.innerHTML = '';
+    box.className = 'aviso-minimo';
+    var regra = 'O agasalho só será produzido se tivermos no mínimo ' + MINIMO + ' agasalhos no total, somando os pedidos de todo mundo (você não precisa pedir ' + MINIMO + ').';
+    box.appendChild(el('p', { text: regra }));
+    if (agasalhosPedidos === null) return;
+    var com = agasalhosPedidos + meu, falta = Math.max(0, MINIMO - com);
+    var status;
+    if (falta === 0) {
+      box.className = 'aviso-minimo ok';
+      status = '✓ Mínimo atingido: ' + com + ' agasalho' + (com > 1 ? 's' : '') + (meu ? ', contando o seu pedido.' : ' pedidos.');
+    } else {
+      status = 'Já temos ' + agasalhosPedidos + ' de ' + MINIMO + '. ' +
+        (meu ? 'Contando o seu, faltam ' : 'Faltam ') + falta + ' para atingir o mínimo.';
+    }
+    var barra = el('div', { class: 'barra-minimo' }, [el('i')]);
+    barra.firstChild.style.width = Math.min(100, Math.round(com / MINIMO * 100)) + '%';
+    box.appendChild(el('strong', { text: status }));
+    box.appendChild(barra);
+  }
+
   function atualizarResumo() {
+    atualizarMinimo();
     var calc = C.calcularPedido(lerPedido());
     $('#total').textContent = C.moeda(calc.total);
     $('#p1').textContent = C.moeda(calc.parcela1);
@@ -342,6 +375,7 @@
       .then(function (d) {
         if (d && d.ok) {
           reservados = d.reservados || [];
+          if (typeof d.agasalhos === 'number') agasalhosPedidos = d.agasalhos;
           selecionados = selecionados.filter(function (id) { return reservados.indexOf(id) < 0; });
           desenharPatrocinios();
           atualizarResumo();

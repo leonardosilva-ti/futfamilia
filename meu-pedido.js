@@ -163,6 +163,24 @@
       ]));
     });
     if (!ul.children.length) ul.appendChild(el('li', { class: 'vazio', text: 'Nenhum item.' }));
+    var temAgasalho = dados.itens.some(function (it) { return it['Produto'] === 'Agasalho'; });
+    var temNovo = dados.itens.some(function (it) { return it['Produto'] === 'Uniforme novo'; });
+    $('#mp-ilustrativa').hidden = !(temAgasalho || temNovo);
+    var box = $('#mp-minimo');
+    box.hidden = !temAgasalho;
+    if (temAgasalho) {
+      var minimo = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
+      var total = Number(dados.agasalhosTotal) || 0, falta = Math.max(0, minimo - total);
+      box.className = 'aviso-minimo' + (falta ? '' : ' ok');
+      box.innerHTML = '';
+      box.appendChild(el('p', { text: 'O agasalho só será produzido se tivermos no mínimo ' + minimo + ' agasalhos no total, somando os pedidos de todo mundo.' }));
+      box.appendChild(el('strong', { text: falta
+        ? 'Até agora: ' + total + ' de ' + minimo + '. Faltam ' + falta + ' para atingir o mínimo.'
+        : '✓ Mínimo atingido: ' + total + ' agasalhos pedidos. O agasalho será produzido.' }));
+      var barra = el('div', { class: 'barra-minimo' }, [el('i')]);
+      barra.firstChild.style.width = Math.min(100, Math.round(total / minimo * 100)) + '%';
+      box.appendChild(barra);
+    }
     $('#mp-obs').hidden = !p['Observações'];
     $('#mp-obs').textContent = 'Observações: ' + (p['Observações'] || '');
 

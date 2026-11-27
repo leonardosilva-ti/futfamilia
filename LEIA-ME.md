@@ -61,6 +61,11 @@ pedido (só vê, telefone mascarado; para alterar confirma o telefone). Mostra p
 e pode alterar dados e itens (não patrocínio nem pagamentos). No painel, em
 Configurações, dá para bloquear as alterações pelos clientes.
 
+## Mínimo do agasalho
+
+O agasalho só é produzido com no mínimo `AGASALHO_MINIMO` unidades no total (em `config.js`,
+hoje 6), somando todos os pedidos. A loja, o Meu pedido e o painel mostram quanto falta.
+
 ## Mudar preços, tamanhos ou patrocínios
 
 1. Edite `catalogo.js`.

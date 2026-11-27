@@ -69,7 +69,7 @@ function trocarSenha(nova) {
 
 function doGet(e) {
   var acao = e && e.parameter && e.parameter.acao;
-  if (acao === 'patrocinios') return json_({ ok: true, reservados: reservados_() });
+  if (acao === 'patrocinios') return json_({ ok: true, reservados: reservados_(), agasalhos: totalAgasalhos_() });
   return json_({ ok: true, servico: 'futfamilia' });
 }
 
@@ -139,6 +139,13 @@ function registrarPedido_(pedido) {
   }
 }
 
+// Unidades de agasalho (qualquer opção) somando todos os pedidos.
+function totalAgasalhos_() {
+  return lerAba_(ABAS.itens).reduce(function (s, it) {
+    return s + (it['Produto'] === 'Agasalho' ? (Number(it['Qtd']) || 0) : 0);
+  }, 0);
+}
+
 function senhaOk_(senha) {
   var certa = PropertiesService.getScriptProperties().getProperty('SENHA_PAINEL');
   return !!certa && String(senha) === certa;
@@ -156,6 +163,7 @@ function painel_(senha) {
     itens: lerAba_(ABAS.itens),
     patrocinios: lerAba_(ABAS.patrocinios),
     pagamentos: lerAba_(ABAS.pagamentos),
+    agasalhosTotal: totalAgasalhos_(),
     config: config_()
   };
 }
@@ -342,7 +350,8 @@ function detalhesPedido_(id, acesso) {
     pix: pix.pix,
     pixBanco: pix.pixBanco,
     pixNome: pix.pixNome,
-    edicaoLiberada: completo && edicaoCliente_()
+    edicaoLiberada: completo && edicaoCliente_(),
+    agasalhosTotal: totalAgasalhos_()
   };
 }
 

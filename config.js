@@ -3,3 +3,6 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyvgWpFfLYqcbl6HJwkXOmQRH
 
 // WhatsApp da organização (com DDI 55 e DDD, só números).
 var WHATSAPP = '5519995155047';
+
+// Mínimo de agasalhos (somando todos os pedidos) para a produção acontecer.
+var AGASALHO_MINIMO = 6;

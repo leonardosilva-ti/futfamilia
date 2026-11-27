@@ -67,6 +67,9 @@
     var recebido = soma(dados.pagamentos, 'Valor');
     $('#c-recebido').textContent = M(recebido);
     $('#c-falta').textContent = M(Math.max(0, soma(dados.pedidos, 'Total') - recebido));
+    var minimo = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
+    var agas = Number(dados.agasalhosTotal) || 0;
+    $('#c-agasalhos').textContent = agas + '/' + minimo + (agas >= minimo ? ' ✓' : '');
     var cfg = dados.config || {};
     [['#pix', 'pix'], ['#pix-banco', 'pixBanco'], ['#pix-nome', 'pixNome']].forEach(function (c) {
       if (document.activeElement !== $(c[0])) $(c[0]).value = cfg[c[1]] || '';
