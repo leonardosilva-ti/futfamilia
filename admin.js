@@ -156,45 +156,127 @@
     ]);
   }
 
-  function filtrar() {
+  function telWhats(tel) {
+    var d = String(tel || '').replace(/\D/g, '');
+    if (d.length === 10 || d.length === 11) d = '55' + d;
+    return d.length >= 12 ? d : '';
+  }
+
+  function linhaItem(i) {
     var M = Catalogo.moeda;
+    var ag = i['Produto'] === 'Agasalho';
+    var quem = String(i['Nome na camiseta'] || '') + (i['Número'] && i['Número'] !== '-' ? ' #' + i['Número'] : '');
+    var tam = [];
+    if (i['Tamanho'] && i['Tamanho'] !== '-') tam.push((ag ? 'Jaqueta ' : 'Camiseta ') + i['Tamanho']);
+    if (i['Tam. calção'] && i['Tam. calção'] !== '-') tam.push((ag ? 'Calça ' : 'Calção ') + i['Tam. calção']);
+    var qtd = Number(i['Qtd']) || 1;
+    return el('tr', {}, [
+      el('td', {}, [
+        el('strong', { text: quem || '—' }),
+        el('small', { text: i['Produto'] + ' · ' + i['Opção'] + (ag ? '' : ' · ' + i['Modelo']) })
+      ]),
+      el('td', { class: 'tam', text: tam.join(' · ') || '—' }),
+      el('td', { class: 'num', text: qtd + '×' }),
+      el('td', { class: 'num', text: M(i['Valor total']) })
+    ]);
+  }
+
+  function cartaoPedido(p, ctx) {
+    var M = Catalogo.moeda;
+    var id = String(p['ID']);
+    var total = Number(p['Total']) || 0;
+    var pago = ctx.pago, sit = ctx.sit;
+    var falta = Math.max(0, Math.round((total - pago) * 100) / 100);
+    var pct = total > 0 ? Math.min(100, Math.round(pago / total * 100)) : 0;
+    var qtdItens = ctx.itens.reduce(function (s, i) { return s + (Number(i['Qtd']) || 1); }, 0);
+    var resumoItens = [qtdItens ? qtdItens + (qtdItens > 1 ? ' peças' : ' peça') : '', ctx.patros.length ? ctx.patros.length + ' patrocínio' + (ctx.patros.length > 1 ? 's' : '') : '']
+      .filter(Boolean).join(' · ');
+
+    var mini = el('div', { class: 'barra-pago mini' }, [el('i')]);
+    mini.firstChild.style.width = pct + '%';
+
+    var summary = el('summary', {}, [
+      el('div', { class: 'ped-topo' }, [
+        el('span', { class: 'ped-id', text: id }),
+        el('span', { class: 'sit sit-' + sit.split(' ')[0], text: sit }),
+        el('span', { class: 'ped-data', text: Tabelas.dataBR(p['Data']) })
+      ]),
+      el('div', { class: 'ped-linha' }, [
+        el('div', { class: 'ped-quem' }, [
+          el('strong', { text: p['Responsável'] }),
+          el('small', { text: p['Telefone'] + (resumoItens ? ' · ' + resumoItens : '') })
+        ]),
+        el('div', { class: 'ped-valor' }, [
+          el('b', { text: M(total) }),
+          el('small', { text: falta > 0 ? 'falta ' + M(falta) : 'quitado ✓' })
+        ])
+      ]),
+      mini
+    ]);
+
+    var corpo = el('div', { class: 'ped-corpo' });
+
+    var w = telWhats(p['Telefone']);
+    if (w) {
+      var msg = 'Olá, ' + p['Responsável'] + '! Sobre o pedido ' + id + ' de uniformes do FutFamília: total ' + M(total) +
+        ', pago ' + M(pago) + (falta > 0 ? ', falta ' + M(falta) + '.' : '. Tudo quitado, obrigado!');
+      corpo.appendChild(el('div', { class: 'ped-acoes' }, [
+        el('a', { class: 'acao whats', href: 'https://wa.me/' + w + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', text: 'WhatsApp' }),
+        el('a', { class: 'acao', href: 'tel:+' + w, text: 'Ligar' })
+      ]));
+    }
+
+    if (ctx.itens.length) {
+      corpo.appendChild(el('table', { class: 'tab-itens' }, [
+        el('thead', {}, [el('tr', {}, [el('th', { text: 'Item' }), el('th', { text: 'Tamanhos' }), el('th', { class: 'num', text: 'Qtd' }), el('th', { class: 'num', text: 'Valor' })])]),
+        el('tbody', {}, ctx.itens.map(linhaItem))
+      ]));
+    }
+
+    if (ctx.patros.length) {
+      corpo.appendChild(el('div', { class: 'ped-patros' }, [el('h4', { text: 'Patrocínio' })].concat(ctx.patros.map(function (s) {
+        return el('div', { class: 'linha-dupla' }, [
+          el('span', { text: s['Local'] + (s['Marca'] ? ' · ' + s['Marca'] : '') }),
+          el('b', { text: M(s['Valor']) })
+        ]);
+      }))));
+    }
+
+    if (p['Observações']) corpo.appendChild(el('p', { class: 'ped-obs', text: 'Obs.: ' + p['Observações'] }));
+
+    corpo.appendChild(el('div', { class: 'ped-parcelas' }, [
+      el('div', {}, [el('small', { text: 'Até 15/12' }), el('b', { text: M(p['Parcela 15/12']) })]),
+      el('div', {}, [el('small', { text: 'Até 15/01' }), el('b', { text: M(p['Parcela 15/01']) })]),
+      el('div', {}, [el('small', { text: 'Total' }), el('b', { text: M(total) })])
+    ]));
+
+    corpo.appendChild(blocoPagamentos(p, id, ctx.pagos, pago));
+
+    var det = el('details', { class: 'pedido' }, [summary, corpo]);
+    if (abertos[id]) det.open = true;
+    det.addEventListener('toggle', function () { abertos[id] = det.open; });
+    return det;
+  }
+
+  function filtrar() {
     var q = $('#busca').value.trim().toLowerCase();
     var fs = $('#filtro-sit').value;
     var lista = $('#lista');
     var pagosPorPedido = Tabelas.pagoPorPedido(dados.pagamentos);
     lista.innerHTML = '';
-    var pedidos = dados.pedidos.slice().reverse();
-    pedidos.forEach(function (p) {
+    dados.pedidos.slice().reverse().forEach(function (p) {
       var id = String(p['ID']);
       var pago = pagosPorPedido[id] || 0;
       var sit = Tabelas.situacaoPagamento(p, pago);
       if (fs === 'aberto' ? sit === 'Quitado' : (fs && sit !== fs)) return;
       var itens = dados.itens.filter(function (i) { return String(i['ID Pedido']) === id; });
-      var patros = dados.patrocinios.filter(function (s) { return String(s['ID Pedido']) === id; });
-      var pagos = dados.pagamentos.filter(function (g) { return String(g['ID Pedido']) === id; });
       var texto = [id, p['Responsável'], p['Telefone']].concat(itens.map(function (i) { return i['Nome na camiseta']; })).join(' ').toLowerCase();
       if (q && texto.indexOf(q) < 0) return;
-      var linhas = itens.map(function (i) {
-        var t = (Number(i['Qtd']) > 1 ? i['Qtd'] + '× ' : '') + [i['Nome na camiseta'], i['Número'] ? '#' + i['Número'] : '', i['Modelo'], i['Produto'], i['Opção'],
-          i['Tamanho'] && i['Tamanho'] !== '-' ? 'Tam. ' + i['Tamanho'] : '', i['Tam. calção'] && i['Tam. calção'] !== '-' ? 'Calção/calça ' + i['Tam. calção'] : '']
-          .filter(Boolean).join(' · ') + ': ' + M(i['Valor total']);
-        return el('li', { text: t });
-      }).concat(patros.map(function (s) {
-        return el('li', { text: 'Patrocínio ' + s['Local'] + ' (' + s['Marca'] + '): ' + M(s['Valor']) });
+      lista.appendChild(cartaoPedido(p, {
+        pago: pago, sit: sit, itens: itens,
+        patros: dados.patrocinios.filter(function (s) { return String(s['ID Pedido']) === id; }),
+        pagos: dados.pagamentos.filter(function (g) { return String(g['ID Pedido']) === id; })
       }));
-      if (p['Observações']) linhas.push(el('li', { text: 'Obs.: ' + p['Observações'] }));
-      var det = el('details', { class: 'pedido' }, [
-        el('summary', {}, [
-          el('strong', {}, [document.createTextNode(id + ' · ' + p['Responsável']),
-            el('span', { class: 'sit sit-' + sit.split(' ')[0], text: sit })]),
-          el('span', { text: p['Telefone'] + ' · ' + Tabelas.dataBR(p['Data']) + ' · ' + M(pago) + ' de ' + M(p['Total']) })
-        ]),
-        el('ul', {}, linhas),
-        blocoPagamentos(p, id, pagos, pago)
-      ]);
-      if (abertos[id]) det.open = true;
-      det.addEventListener('toggle', function () { abertos[id] = det.open; });
-      lista.appendChild(det);
     });
     if (!lista.children.length) lista.appendChild(el('p', { class: 'dica', text: q || fs ? 'Nenhum pedido encontrado.' : 'Nenhum pedido ainda.' }));
   }
