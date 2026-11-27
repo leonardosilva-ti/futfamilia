@@ -100,3 +100,14 @@ test('ID do pedido não se repete depois de apagar uma linha', () => {
   ss._abas['Pedidos'].deleteRow(2); // apaga FF-0001
   assert.equal(post(ctx, pedido()).id, 'FF-0003');
 });
+
+test('chave PIX: painel lê e salva, pedido devolve a chave', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  assert.equal(post(ctx, { acao: 'admin', senha }).config.pix, '');
+  assert.equal(post(ctx, { acao: 'salvarPix', senha: 'errada', pix: 'x' }).erro, 'senha');
+  assert.equal(post(ctx, { acao: 'salvarPix', senha, pix: '  fut@familia.com  ' }).ok, true);
+  assert.equal(post(ctx, { acao: 'admin', senha }).config.pix, 'fut@familia.com');
+  assert.equal(post(ctx, pedido()).pix, 'fut@familia.com');
+});

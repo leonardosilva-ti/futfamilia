@@ -396,8 +396,34 @@
       });
   }
 
+  function linkWhats(texto) {
+    if (typeof WHATSAPP === 'undefined' || !WHATSAPP) return '';
+    return 'https://wa.me/' + WHATSAPP + (texto ? '?text=' + encodeURIComponent(texto) : '');
+  }
+
+  function copiar(texto, botao) {
+    function ok() { botao.textContent = 'Copiado ✓'; setTimeout(function () { botao.textContent = 'Copiar'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(ok, function () { prompt('Copie a chave PIX:', texto); });
+    } else {
+      prompt('Copie a chave PIX:', texto);
+    }
+  }
+
   function sucesso(d, pedido) {
     $('#ok-id').textContent = d.id;
+    $('#ok-pix-p1').textContent = C.moeda(d.parcela1);
+    $('#ok-pix-p2').textContent = C.moeda(d.parcela2);
+    var pix = String(d.pix || '').trim();
+    $('#ok-pix').hidden = !pix;
+    $('#ok-sem-pix').hidden = !!pix;
+    $('#ok-pix-chave').textContent = pix;
+    $('#ok-copiar').onclick = function () { copiar(pix, $('#ok-copiar')); };
+    var msg = 'Olá! Fiz o pedido ' + d.id + ' de uniformes do FutFamília em nome de ' + pedido.responsavel +
+      '. Total ' + C.moeda(d.total) + ' (' + C.moeda(d.parcela1) + ' até 15/12 e ' + C.moeda(d.parcela2) + ' até 15/01).';
+    var w = linkWhats(msg);
+    $('#ok-whats').hidden = !w;
+    if (w) $('#ok-whats').href = w;
     $('#ok-total').textContent = C.moeda(d.total);
     $('#ok-p1').textContent = C.moeda(d.parcela1);
     $('#ok-p2').textContent = C.moeda(d.parcela2);
@@ -412,6 +438,9 @@
   $('#enviar').addEventListener('click', enviar);
   $('#marca').addEventListener('input', atualizarResumo);
   if (!API_URL) $('#aviso-api').hidden = false;
+  var topoWhats = linkWhats('Olá! Tenho uma dúvida sobre o pedido de uniformes do FutFamília.');
+  $('#topo-whats').hidden = !topoWhats;
+  if (topoWhats) $('#topo-whats').href = topoWhats;
   desenharLoja();
   montarJanela();
   desenharCarrinho();

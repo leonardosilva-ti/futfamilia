@@ -58,6 +58,15 @@
         <div><small>Patrocínios</small><b id="c-patro">0/11</b></div>
       </div>
       <section class="bloco">
+        <h2>Chave PIX</h2>
+        <p class="dica">Aparece para quem faz o pedido, na tela de pedido recebido.</p>
+        <form id="form-pix" class="pix-form">
+          <input id="pix" placeholder="CPF, e-mail, telefone ou chave aleatória" maxlength="200">
+          <button type="submit" class="btn" id="salvar-pix">Salvar</button>
+        </form>
+        <p id="pix-status" class="dica" hidden></p>
+      </section>
+      <section class="bloco">
         <h2>Pedidos</h2>
         <input id="busca" class="busca" placeholder="Buscar por nome, telefone ou número do pedido">
         <div id="lista"></div>

@@ -16,6 +16,7 @@
       <p class="marca-time">FutFamília</p>
       <h1>Pedido de uniformes</h1>
       <p class="sub">Monte o pedido para você e para quem mais quiser. O pagamento é dividido em duas vezes: <strong>metade em 15/12</strong> e <strong>metade em 15/01</strong>.</p>
+      <a class="link-whats" id="topo-whats" target="_blank" rel="noopener">Dúvidas? Fale no WhatsApp</a>
     </div>
   </header>
 
@@ -100,6 +101,19 @@
         <div><small>Pagar até 15/01</small><b id="ok-p2"></b></div>
       </div>
       <ul id="ok-linhas"></ul>
+      <div class="pix">
+        <h3>Pagamento via PIX</h3>
+        <div id="ok-pix" hidden>
+          <small>Chave PIX</small>
+          <div class="pix-linha">
+            <code id="ok-pix-chave"></code>
+            <button type="button" id="ok-copiar" class="btn-sec">Copiar</button>
+          </div>
+        </div>
+        <p id="ok-sem-pix" class="dica" hidden>A chave PIX será enviada pelo WhatsApp.</p>
+        <p class="dica">Pague <b id="ok-pix-p1"></b> até 15/12 e <b id="ok-pix-p2"></b> até 15/01. Depois mande o comprovante pelo WhatsApp.</p>
+      </div>
+      <a id="ok-whats" class="btn-whats" target="_blank" rel="noopener">Falar no WhatsApp</a>
       <p class="dica">Guarde o número do pedido. Se precisar mudar algo, fale com a organização.</p>
       <button type="button" class="btn" onclick="location.reload()">Fazer outro pedido</button>
     </section>

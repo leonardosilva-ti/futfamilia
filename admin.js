@@ -62,6 +62,7 @@
     $('#c-p1').textContent = M(soma(dados.pedidos, 'Parcela 15/12'));
     $('#c-p2').textContent = M(soma(dados.pedidos, 'Parcela 15/01'));
     $('#c-patro').textContent = vendidos.length + '/' + dados.patrocinios.length;
+    if (document.activeElement !== $('#pix')) $('#pix').value = (dados.config && dados.config.pix) || '';
     $('#atualizado').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     filtrar();
   }
@@ -119,6 +120,31 @@
     senha = $('#senha').value;
     erroLogin('');
     carregar();
+  });
+  $('#form-pix').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var status = $('#pix-status'), btn = $('#salvar-pix');
+    btn.disabled = true;
+    status.hidden = false;
+    status.textContent = 'Salvando…';
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ acao: 'salvarPix', senha: senha, pix: $('#pix').value })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          $('#pix').value = d.pix;
+          status.textContent = d.pix ? 'Chave PIX salva ✓' : 'Chave PIX removida. Os pedidos vão mostrar "a chave será enviada pelo WhatsApp".';
+        } else {
+          status.textContent = d.erro === 'senha' ? 'Senha inválida. Entre de novo.' :
+            d.erro === 'acao_desconhecida' ? 'O Apps Script está desatualizado: cole o novo Code.gs e publique uma nova versão.' :
+            'Não foi possível salvar: ' + (d.mensagem || d.erro);
+        }
+      })
+      .catch(function () { status.textContent = 'Sem conexão. Tente de novo.'; })
+      .then(function () { btn.disabled = false; });
   });
   $('#recarregar').addEventListener('click', carregar);
   $('#baixar').addEventListener('click', baixar);

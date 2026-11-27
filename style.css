@@ -291,3 +291,18 @@ legend { font-size: 14px; color: var(--suave); padding: 0; margin-bottom: 6px; }
 .patro-abrir::after { content: ' ▾'; }
 .patro[open] .patro-abrir { font-size: 0; }
 .patro[open] .patro-abrir::after { content: 'Fechar ▴'; font-size: 14px; }
+
+/* ---------- PIX e WhatsApp ---------- */
+.link-whats { display: inline-block; margin-top: 12px; color: #25d366; font-weight: 600; font-size: 14px; text-decoration: none; }
+.link-whats::before { content: '💬 '; }
+.pix { background: var(--card-2); border: 1px solid var(--linha); border-radius: 12px; padding: 14px; margin: 16px 0; }
+.pix h3 { margin: 0 0 10px; font: 700 20px var(--display); text-transform: uppercase; }
+.pix small { display: block; color: var(--suave); font-size: 12px; margin-bottom: 4px; }
+.pix-linha { display: flex; gap: 8px; align-items: stretch; }
+.pix-linha code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; font-size: 15px; }
+.pix-linha .btn-sec { width: auto; border-style: solid; padding: 10px 16px; }
+.pix .dica { margin: 10px 0 0; }
+.btn-whats {
+  display: block; text-align: center; text-decoration: none; margin: 0 0 14px;
+  background: #25d366; color: #062b14; font-weight: 700; border-radius: 12px; padding: 14px 20px;
+}

@@ -78,6 +78,7 @@ function doPost(e) {
   try {
     if (corpo.acao === 'pedido') return json_(registrarPedido_(corpo));
     if (corpo.acao === 'admin') return json_(painel_(corpo.senha));
+    if (corpo.acao === 'salvarPix') return json_(salvarPix_(corpo.senha, corpo.pix));
     return json_({ ok: false, erro: 'acao_desconhecida' });
   } catch (err) {
     return json_({ ok: false, erro: 'interno', mensagem: String(err && err.message || err) });
@@ -122,21 +123,37 @@ function registrarPedido_(pedido) {
         sp.getRange(linha, COL_PATRO_PEDIDO, 1, 5).setValues([[id, resp, tel, marca, agora]]);
       });
     }
-    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2 };
+    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2, pix: chavePix_() };
   } finally {
     lock.releaseLock();
   }
 }
 
-function painel_(senha) {
+function senhaOk_(senha) {
   var certa = PropertiesService.getScriptProperties().getProperty('SENHA_PAINEL');
-  if (!certa || String(senha) !== certa) return { ok: false, erro: 'senha' };
+  return !!certa && String(senha) === certa;
+}
+
+function chavePix_() {
+  return PropertiesService.getScriptProperties().getProperty('CHAVE_PIX') || '';
+}
+
+function painel_(senha) {
+  if (!senhaOk_(senha)) return { ok: false, erro: 'senha' };
   return {
     ok: true,
     pedidos: lerAba_(ABAS.pedidos),
     itens: lerAba_(ABAS.itens),
-    patrocinios: lerAba_(ABAS.patrocinios)
+    patrocinios: lerAba_(ABAS.patrocinios),
+    config: { pix: chavePix_() }
   };
+}
+
+function salvarPix_(senha, pix) {
+  if (!senhaOk_(senha)) return { ok: false, erro: 'senha' };
+  var chave = String(pix == null ? '' : pix).trim().slice(0, 200);
+  PropertiesService.getScriptProperties().setProperty('CHAVE_PIX', chave);
+  return { ok: true, pix: chave };
 }
 
 function lerAba_(def) {
