@@ -176,8 +176,8 @@
         el('small', { text: i['Produto'] + ' · ' + i['Opção'] + (ag ? '' : ' · ' + i['Modelo']) })
       ]),
       el('td', { class: 'tam', text: tam.join(' · ') || '—' }),
-      el('td', { class: 'num', text: qtd + '×' }),
-      el('td', { class: 'num', text: M(i['Valor total']) })
+      el('td', { class: 'col-num', text: qtd + '×' }),
+      el('td', { class: 'col-num', text: M(i['Valor total']) })
     ]);
   }
 
@@ -231,7 +231,7 @@
 
     if (ctx.itens.length) {
       corpo.appendChild(el('table', { class: 'tab-itens' }, [
-        el('thead', {}, [el('tr', {}, [el('th', { text: 'Item' }), el('th', { text: 'Tamanhos' }), el('th', { class: 'num', text: 'Qtd' }), el('th', { class: 'num', text: 'Valor' })])]),
+        el('thead', {}, [el('tr', {}, [el('th', { text: 'Item' }), el('th', { text: 'Tamanhos' }), el('th', { class: 'col-num', text: 'Qtd' }), el('th', { class: 'col-num', text: 'Valor' })])]),
         el('tbody', {}, ctx.itens.map(linhaItem))
       ]));
     }
