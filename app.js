@@ -52,7 +52,7 @@
         return b;
       });
       loja.appendChild(el('article', { class: 'produto-loja' }, [
-        el('a', { href: prod.foto, target: '_blank', rel: 'noopener', class: 'produto-foto' }, [
+        el('a', { href: prod.foto, target: '_blank', rel: 'noopener', class: 'produto-foto', 'data-zoom': prod.titulo, title: 'Toque para ampliar' }, [
           el('img', { src: prod.foto, alt: prod.titulo, loading: 'lazy' })
         ]),
         el('div', { class: 'produto-info' }, [
@@ -65,6 +65,134 @@
       ]));
     });
   }
+
+  // ---------- visualizador de foto com zoom ----------
+  var Zoom = (function () {
+    var box = $('#zoom'), palco = $('#zoom-palco'), img = $('#zoom-img');
+    var MIN = 1, MAX = 5;
+    var s = 1, tx = 0, ty = 0, origem = null;
+    var ponteiros = {}, pinca = null, arrasto = null, moveu = false, ultimoToque = 0;
+
+    function aplicar() {
+      // limita o deslocamento para a foto não sumir da tela
+      var r = palco.getBoundingClientRect();
+      var mx = Math.max(0, (img.offsetWidth * s - r.width) / 2 + 40), my = Math.max(0, (img.offsetHeight * s - r.height) / 2 + 40);
+      tx = Math.max(-mx, Math.min(mx, tx));
+      ty = Math.max(-my, Math.min(my, ty));
+      if (s === 1) { tx = 0; ty = 0; }
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+      $('#zoom-nivel').textContent = Math.round(s * 100) + '%';
+      $('#zoom-menos').disabled = s <= MIN;
+      $('#zoom-mais').disabled = s >= MAX;
+      palco.classList.toggle('ampliada', s > 1);
+    }
+
+    // muda o zoom mantendo fixo o ponto (cx, cy) da tela
+    function zoomPara(novo, cx, cy) {
+      novo = Math.max(MIN, Math.min(MAX, novo));
+      var r = palco.getBoundingClientRect();
+      var px = (cx === undefined ? r.left + r.width / 2 : cx) - (r.left + r.width / 2);
+      var py = (cy === undefined ? r.top + r.height / 2 : cy) - (r.top + r.height / 2);
+      tx = px - (px - tx) * (novo / s);
+      ty = py - (py - ty) * (novo / s);
+      s = novo;
+      aplicar();
+    }
+
+    function abrir(src, alt, de) {
+      origem = de || null;
+      img.src = src;
+      img.alt = alt || '';
+      s = 1; tx = 0; ty = 0;
+      box.hidden = false;
+      document.body.classList.add('zoom-aberto');
+      aplicar();
+      $('#zoom-fechar').focus();
+    }
+
+    function fechar() {
+      box.hidden = true;
+      document.body.classList.remove('zoom-aberto');
+      ponteiros = {}; pinca = null; arrasto = null;
+      if (origem) origem.focus();
+    }
+
+    function distancia() {
+      var p = Object.keys(ponteiros).map(function (k) { return ponteiros[k]; });
+      return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2 };
+    }
+
+    palco.addEventListener('pointerdown', function (e) {
+      palco.setPointerCapture(e.pointerId);
+      ponteiros[e.pointerId] = { x: e.clientX, y: e.clientY };
+      moveu = false;
+      var n = Object.keys(ponteiros).length;
+      if (n === 2) { var m = distancia(); pinca = { d: m.d, s: s }; arrasto = null; }
+      else if (n === 1) arrasto = { x: e.clientX, y: e.clientY, tx: tx, ty: ty };
+    });
+    palco.addEventListener('pointermove', function (e) {
+      if (!ponteiros[e.pointerId]) return;
+      ponteiros[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (pinca && Object.keys(ponteiros).length === 2) {
+        var m = distancia();
+        moveu = true;
+        zoomPara(pinca.s * m.d / pinca.d, m.cx, m.cy);
+      } else if (arrasto && s > 1) {
+        var dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) moveu = true;
+        tx = arrasto.tx + dx; ty = arrasto.ty + dy;
+        aplicar();
+      }
+    });
+    function soltar(e) {
+      var era = Object.keys(ponteiros).length;
+      delete ponteiros[e.pointerId];
+      if (era === 2) pinca = null;
+      if (Object.keys(ponteiros).length === 1) {
+        var k = Object.keys(ponteiros)[0];
+        arrasto = { x: ponteiros[k].x, y: ponteiros[k].y, tx: tx, ty: ty };
+      } else if (!Object.keys(ponteiros).length) {
+        arrasto = null;
+        if (!moveu && e.type === 'pointerup') {
+          var agora = Date.now();
+          if (agora - ultimoToque < 300) { zoomPara(s > 1 ? 1 : 2.5, e.clientX, e.clientY); ultimoToque = 0; }
+          else {
+            ultimoToque = agora;
+            // toque fora da foto (no fundo) fecha
+            if (e.target === palco) setTimeout(function () { if (ultimoToque === agora) fechar(); }, 300);
+          }
+        }
+      }
+    }
+    palco.addEventListener('pointerup', soltar);
+    palco.addEventListener('pointercancel', soltar);
+    palco.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      zoomPara(s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+    }, { passive: false });
+    img.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+    $('#zoom-mais').addEventListener('click', function () { zoomPara(s * 1.5); });
+    $('#zoom-menos').addEventListener('click', function () { zoomPara(s / 1.5); });
+    $('#zoom-ajustar').addEventListener('click', function () { s = 1; aplicar(); });
+    $('#zoom-fechar').addEventListener('click', fechar);
+    document.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'Escape') fechar();
+      else if (e.key === '+' || e.key === '=') zoomPara(s * 1.5);
+      else if (e.key === '-') zoomPara(s / 1.5);
+    });
+    window.addEventListener('resize', function () { if (!box.hidden) aplicar(); });
+
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[data-zoom]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      abrir(a.getAttribute('href'), a.getAttribute('data-zoom'), a);
+    });
+
+    return { abrir: abrir, fechar: fechar };
+  })();
 
   // ---------- janela do produto ----------
   var janela = $('#janela');

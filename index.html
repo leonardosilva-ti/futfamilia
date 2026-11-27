@@ -170,6 +170,17 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <div id="zoom" class="zoom" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden>
+    <div id="zoom-palco" class="zoom-palco"><img id="zoom-img" alt=""></div>
+    <button type="button" id="zoom-fechar" class="zoom-fechar" aria-label="Fechar">×</button>
+    <div class="zoom-barra">
+      <button type="button" id="zoom-menos" aria-label="Diminuir zoom">−</button>
+      <span id="zoom-nivel">100%</span>
+      <button type="button" id="zoom-mais" aria-label="Aumentar zoom">+</button>
+      <button type="button" id="zoom-ajustar" class="zoom-ajustar">Ajustar</button>
+    </div>
+  </div>
+
   <script src="config.js"></script>
   <script src="catalogo.js"></script>
   <script src="app.js"></script>
