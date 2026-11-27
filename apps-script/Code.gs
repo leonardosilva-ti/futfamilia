@@ -1,0 +1,177 @@
+/**
+ * FutFamília: API de pedidos de uniformes e patrocínios.
+ *
+ * Arquivos deste projeto Apps Script:
+ *   Code.gs      (este)
+ *   Catalogo.gs  (cópia de catalogo.js: preços, tamanhos e espaços)
+ *
+ * Primeira vez: rode inicializarPlanilha() e veja a senha do painel em
+ * Execuções / Registro. Depois: Implantar > Nova implantação > App da Web
+ * (Executar como: eu; Quem pode acessar: qualquer pessoa).
+ */
+
+var ABAS = {
+  pedidos: {
+    nome: 'Pedidos',
+    colunas: ['ID', 'Data', 'Responsável', 'Telefone', 'Total', 'Parcela 15/12', 'Parcela 15/01', 'Observações'],
+    texto: ['Telefone']
+  },
+  itens: {
+    nome: 'Itens',
+    colunas: ['ID Pedido', 'Data', 'Responsável', 'Telefone', 'Nome na camiseta', 'Número', 'Modelo',
+      'Produto', 'Opção', 'Tamanho', 'Tam. calção', 'Qtd', 'Valor unitário', 'Valor total'],
+    texto: ['Telefone', 'Número', 'Tamanho', 'Tam. calção']
+  },
+  patrocinios: {
+    nome: 'Patrocínios',
+    colunas: ['ID', 'Local', 'Valor', 'ID Pedido', 'Responsável', 'Telefone', 'Marca', 'Data'],
+    texto: ['Telefone']
+  }
+};
+var COL_PATRO_PEDIDO = 4; // coluna "ID Pedido" na aba Patrocínios
+
+function inicializarPlanilha() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(ABAS).forEach(function (k) {
+    var def = ABAS[k];
+    var sh = ss.getSheetByName(def.nome) || ss.insertSheet(def.nome);
+    sh.getRange(1, 1, 1, def.colunas.length).setValues([def.colunas]);
+    sh.getRange(1, 1, 1, def.colunas.length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    def.texto.forEach(function (c) {
+      sh.getRange(1, def.colunas.indexOf(c) + 1, 5000, 1).setNumberFormat('@');
+    });
+  });
+
+  var sp = ss.getSheetByName(ABAS.patrocinios.nome);
+  var existentes = idsPatrocinios_(sp);
+  Catalogo.PATROCINIOS.forEach(function (p) {
+    if (existentes.indexOf(p.id) < 0) sp.appendRow([p.id, p.local, p.valor, '', '', '', '', '']);
+  });
+
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('SENHA_PAINEL')) {
+    props.setProperty('SENHA_PAINEL', gerarSenha_());
+  }
+  Logger.log('Planilha pronta. Senha do painel: ' + props.getProperty('SENHA_PAINEL'));
+}
+
+function trocarSenha(nova) {
+  if (!nova || String(nova).length < 4) throw new Error('Use uma senha com pelo menos 4 caracteres.');
+  PropertiesService.getScriptProperties().setProperty('SENHA_PAINEL', String(nova));
+  Logger.log('Senha do painel alterada.');
+}
+
+function doGet(e) {
+  var acao = e && e.parameter && e.parameter.acao;
+  if (acao === 'patrocinios') return json_({ ok: true, reservados: reservados_() });
+  return json_({ ok: true, servico: 'futfamilia' });
+}
+
+function doPost(e) {
+  var corpo;
+  try {
+    corpo = JSON.parse(e.postData.contents);
+  } catch (err) {
+    return json_({ ok: false, erro: 'corpo_invalido' });
+  }
+  try {
+    if (corpo.acao === 'pedido') return json_(registrarPedido_(corpo));
+    if (corpo.acao === 'admin') return json_(painel_(corpo.senha));
+    return json_({ ok: false, erro: 'acao_desconhecida' });
+  } catch (err) {
+    return json_({ ok: false, erro: 'interno', mensagem: String(err && err.message || err) });
+  }
+}
+
+function registrarPedido_(pedido) {
+  var mensagens = Catalogo.validarPedido(pedido);
+  if (mensagens.length) return { ok: false, erro: 'validacao', mensagens: mensagens };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sp = ss.getSheetByName(ABAS.patrocinios.nome);
+    var ocupados = reservados_();
+    var conflito = (pedido.patrocinios || []).map(function (s) { return s.id; })
+      .filter(function (id) { return ocupados.indexOf(id) >= 0; });
+    if (conflito.length) return { ok: false, erro: 'patrocinio_indisponivel', ids: conflito };
+
+    var calc = Catalogo.calcularPedido(pedido);
+    var sPed = ss.getSheetByName(ABAS.pedidos.nome);
+    var id = 'FF-' + ('000' + sPed.getLastRow()).slice(-4);
+    var agora = new Date();
+    var resp = String(pedido.responsavel).trim();
+    var tel = String(pedido.telefone).trim();
+
+    sPed.appendRow([id, agora, resp, tel, calc.total, calc.parcela1, calc.parcela2,
+      String(pedido.observacoes || '').trim()]);
+
+    var sIt = ss.getSheetByName(ABAS.itens.nome);
+    calc.linhas.forEach(function (l) {
+      sIt.appendRow([id, agora, resp, tel, String(l.nome).trim().toUpperCase(), String(l.numero), l.modelo,
+        l.produto, l.opcao, l.tamanho, l.tamCalcao, l.qtd, l.unit, l.total]);
+    });
+
+    if (calc.patrocinios.length) {
+      var ids = idsPatrocinios_(sp);
+      var marca = String(pedido.marca).trim();
+      calc.patrocinios.forEach(function (p) {
+        var linha = ids.indexOf(p.id) + 2;
+        sp.getRange(linha, COL_PATRO_PEDIDO, 1, 5).setValues([[id, resp, tel, marca, agora]]);
+      });
+    }
+    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2 };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function painel_(senha) {
+  var certa = PropertiesService.getScriptProperties().getProperty('SENHA_PAINEL');
+  if (!certa || String(senha) !== certa) return { ok: false, erro: 'senha' };
+  return {
+    ok: true,
+    pedidos: lerAba_(ABAS.pedidos),
+    itens: lerAba_(ABAS.itens),
+    patrocinios: lerAba_(ABAS.patrocinios)
+  };
+}
+
+function lerAba_(def) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(def.nome);
+  var n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, def.colunas.length).getValues().map(function (l) {
+    var o = {};
+    def.colunas.forEach(function (c, i) { o[c] = l[i]; });
+    return o;
+  });
+}
+
+function idsPatrocinios_(sp) {
+  var n = sp.getLastRow() - 1;
+  if (n < 1) return [];
+  return sp.getRange(2, 1, n, 1).getValues().map(function (l) { return String(l[0]); });
+}
+
+function reservados_() {
+  var sp = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABAS.patrocinios.nome);
+  var n = sp.getLastRow() - 1;
+  if (n < 1) return [];
+  return sp.getRange(2, 1, n, COL_PATRO_PEDIDO).getValues()
+    .filter(function (l) { return String(l[COL_PATRO_PEDIDO - 1]).trim() !== ''; })
+    .map(function (l) { return String(l[0]); });
+}
+
+function gerarSenha_() {
+  var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  var s = '';
+  for (var i = 0; i < 8; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+  return s;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
