@@ -2,14 +2,18 @@
   var C = Catalogo;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
-  var seq = 0;
   var reservados = [];
   var selecionados = [];
+  var carrinho = []; // cada item é uma "pessoa" do catálogo com um único produto
+  var atual = null;  // { chave, opcao } do produto aberto na janela
 
-  var PRODUTOS_UI = [
-    { chave: 'novo', titulo: 'Uniforme novo', opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
-    { chave: 'antigo', titulo: 'Uniforme antigo', opcoes: [['kit', 'Kit (camiseta, calção e meião)'], ['camiseta', 'Só camiseta']] },
-    { chave: 'agasalho', titulo: 'Agasalho', opcoes: [['kit', 'Kit (jaqueta e calça)'], ['blusa', 'Só blusa'], ['calca', 'Só calça']], soMasc: true }
+  var LOJA = [
+    { chave: 'novo', titulo: 'Uniforme novo', foto: 'img/kit-novo.jpg', desc: 'Camiseta, calção e meião.',
+      opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
+    { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Camiseta, calção e meião. Mesmas medidas do novo.',
+      opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
+    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.',
+      opcoes: [['kit', 'Kit (jaqueta + calça)'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
   ];
 
   function el(tag, attrs, filhos) {
@@ -22,7 +26,7 @@
     (filhos || []).forEach(function (f) { if (f) e.appendChild(f); });
     return e;
   }
-
+  function precoCurto(v) { return C.moeda(v).replace(',00', ''); }
 
   // ---------- telefone ----------
   $('#telefone').addEventListener('input', function (e) {
@@ -33,163 +37,228 @@
     e.target.value = s;
   });
 
-  // ---------- pessoas ----------
-  function opcoesTamanho(select, tabela, comAdicional) {
-    var atual = select.value;
+  // ---------- loja ----------
+  function desenharLoja() {
+    var loja = $('#loja');
+    LOJA.forEach(function (prod) {
+      var botoes = prod.opcoes.map(function (o) {
+        var b = el('button', { type: 'button', class: 'opcao-loja' }, [
+          el('span', { text: o[1] }),
+          el('b', { text: precoCurto(C.PRODUTOS[prod.chave].opcoes[o[0]]) }),
+          el('span', { class: 'add', text: 'Adicionar' })
+        ]);
+        b.addEventListener('click', function () { abrirJanela(prod, o); });
+        return b;
+      });
+      loja.appendChild(el('article', { class: 'produto-loja' }, [
+        el('a', { href: prod.foto, target: '_blank', rel: 'noopener', class: 'produto-foto' }, [
+          el('img', { src: prod.foto, alt: prod.titulo, loading: 'lazy' })
+        ]),
+        el('div', { class: 'produto-info' }, [
+          el('h3', { text: prod.titulo }),
+          el('p', { class: 'dica', text: prod.desc }),
+          el('div', { class: 'opcoes-loja' }, botoes)
+        ])
+      ]));
+    });
+  }
+
+  // ---------- janela do produto ----------
+  var janela = $('#janela');
+
+  function preencherSelect(select, tabela, comAdicional) {
     select.innerHTML = '';
     select.appendChild(el('option', { value: '', text: 'Escolha' }));
     tabela.linhas.forEach(function (l) {
       var extra = comAdicional && C.ADICIONAL_TAMANHO[l.t] ? ' (+R$ ' + C.ADICIONAL_TAMANHO[l.t] + ')' : '';
       select.appendChild(el('option', { value: l.t, text: l.t + extra }));
     });
-    if (C.nomesTamanhos(tabela).indexOf(atual) >= 0) select.value = atual;
   }
 
   function tabelaMedidas(titulo, t, obs) {
-    var thead = el('tr', {}, [el('th', { text: 'Tamanho' })].concat(t.colunas.map(function (c) { return el('th', { text: c }); })));
+    var cab = el('tr', {}, [el('th', { text: 'Tamanho' })].concat(t.colunas.map(function (c) { return el('th', { text: c }); })));
     var linhas = t.linhas.map(function (l) {
       return el('tr', {}, [el('td', { text: l.t })].concat(l.m.map(function (v) { return el('td', { text: String(v) }); })));
     });
     return el('div', { class: 'tab-medida' }, [
       el('h4', { text: titulo }),
-      t.colunas.length ? el('table', {}, [el('thead', {}, [thead]), el('tbody', {}, linhas)]) : null,
+      t.colunas.length ? el('table', {}, [el('thead', {}, [cab]), el('tbody', {}, linhas)]) : null,
       obs ? el('p', { class: 'dica', text: obs }) : null
     ]);
   }
 
-  function atualizarMedidas(card, modelo) {
-    var corpo = $('.medidas-corpo', card);
-    corpo.innerHTML = '';
-    corpo.appendChild(tabelaMedidas('Camiseta ' + modelo.toLowerCase(), C.TAMANHOS.camiseta[modelo],
-      C.OBS.uniforme + (modelo === 'Masculino' ? ' ' + C.OBS.adicional : '')));
-    corpo.appendChild(tabelaMedidas(modelo === 'Feminino' ? 'Shorts feminino (Dri Fit)' : 'Calção ' + modelo.toLowerCase(),
-      C.TAMANHOS.calcao[modelo],
-      modelo === 'Feminino' ? C.OBS.calcaoFeminino : modelo === 'Infantil' ? C.OBS.calcaoInfantil : C.OBS.uniforme));
-    if (modelo === 'Masculino') {
-      corpo.appendChild(tabelaMedidas('Agasalho: jaqueta', C.TAMANHOS.jaqueta, C.OBS.agasalho));
-      corpo.appendChild(tabelaMedidas('Agasalho: calça', C.TAMANHOS.calca, C.OBS.agasalho));
-    }
+  function modeloJanela() {
+    if (atual.chave === 'agasalho') return 'Masculino';
+    var r = $('#j-modelo input:checked');
+    return r ? r.value : 'Masculino';
   }
 
-  function aplicarModelo(card) {
-    var modelo = modeloDe(card);
-    $$('.produto', card).forEach(function (bloco) {
-      var chave = bloco.dataset.chave;
-      if (chave === 'agasalho') {
-        var mostrar = modelo === 'Masculino';
-        bloco.hidden = !mostrar;
-        if (!mostrar) $('input[value=""]', bloco).checked = true;
-        opcoesTamanho($('.t-jaqueta', bloco), C.TAMANHOS.jaqueta, false);
-        opcoesTamanho($('.t-calca', bloco), C.TAMANHOS.calca, false);
-      } else {
-        opcoesTamanho($('.t-camiseta', bloco), C.TAMANHOS.camiseta[modelo], modelo === 'Masculino');
-        opcoesTamanho($('.t-calcao', bloco), C.TAMANHOS.calcao[modelo], false);
-      }
-      aplicarOpcao(bloco);
-    });
-    atualizarMedidas(card, modelo);
-  }
-
-  function aplicarOpcao(bloco) {
-    var op = opcaoDe(bloco);
-    bloco.classList.toggle('ativo', !!op);
-    if (bloco.dataset.chave === 'agasalho') {
-      $('.w-jaqueta', bloco).hidden = !(op === 'kit' || op === 'blusa');
-      $('.w-calca', bloco).hidden = !(op === 'kit' || op === 'calca');
+  function ajustarJanela() {
+    var modelo = modeloJanela(), op = atual.opcao, ag = atual.chave === 'agasalho';
+    var t1 = $('#j-tam1'), t2 = $('#j-tam2'), med = $('#j-medidas');
+    med.innerHTML = '';
+    if (ag) {
+      $('#j-rotulo-tam1').textContent = 'Tamanho da jaqueta';
+      $('#j-rotulo-tam2').textContent = 'Tamanho da calça';
+      preencherSelect(t1, C.TAMANHOS.jaqueta, false);
+      preencherSelect(t2, C.TAMANHOS.calca, false);
+      $('#j-w-tam1').hidden = op === 'calca';
+      $('#j-w-tam2').hidden = op === 'blusa';
+      if (op !== 'calca') med.appendChild(tabelaMedidas('Jaqueta', C.TAMANHOS.jaqueta, C.OBS.agasalho));
+      if (op !== 'blusa') med.appendChild(tabelaMedidas('Calça', C.TAMANHOS.calca, C.OBS.agasalho));
     } else {
-      $('.w-camiseta', bloco).hidden = !op;
-      $('.w-calcao', bloco).hidden = op !== 'kit';
+      $('#j-rotulo-tam1').textContent = 'Tamanho da camiseta';
+      $('#j-rotulo-tam2').textContent = modelo === 'Feminino' ? 'Tamanho do shorts' : 'Tamanho do calção';
+      preencherSelect(t1, C.TAMANHOS.camiseta[modelo], modelo === 'Masculino');
+      preencherSelect(t2, C.TAMANHOS.calcao[modelo], false);
+      $('#j-w-tam1').hidden = false;
+      $('#j-w-tam2').hidden = op !== 'kit';
+      med.appendChild(tabelaMedidas('Camiseta ' + modelo.toLowerCase(), C.TAMANHOS.camiseta[modelo],
+        C.OBS.uniforme + (modelo === 'Masculino' ? ' ' + C.OBS.adicional : '')));
+      if (op === 'kit') {
+        med.appendChild(tabelaMedidas(modelo === 'Feminino' ? 'Shorts feminino (Dri Fit)' : 'Calção ' + modelo.toLowerCase(),
+          C.TAMANHOS.calcao[modelo],
+          modelo === 'Feminino' ? C.OBS.calcaoFeminino : modelo === 'Infantil' ? C.OBS.calcaoInfantil : C.OBS.uniforme));
+      }
     }
+    atualizarPrecoJanela();
   }
 
-  function seletor(classe, rotulo) {
-    return el('label', { class: 'w-' + classe }, [document.createTextNode(rotulo), el('select', { class: 't-' + classe })]);
+  function itemDaJanela() {
+    var p = {
+      nome: $('#j-nome').value.trim(),
+      numero: atual.chave === 'agasalho' ? '' : $('#j-numero').value.trim(),
+      qtd: parseInt($('#j-qtd').value, 10) || 0,
+      modelo: modeloJanela(),
+      novo: null, antigo: null, agasalho: null
+    };
+    var t1 = $('#j-tam1').value, t2 = $('#j-tam2').value;
+    if (atual.chave === 'agasalho') {
+      p.agasalho = { opcao: atual.opcao, tamJaqueta: atual.opcao === 'calca' ? '' : t1, tamCalca: atual.opcao === 'blusa' ? '' : t2 };
+    } else {
+      p[atual.chave] = { opcao: atual.opcao, tamanho: t1, tamCalcao: atual.opcao === 'kit' ? t2 : '' };
+    }
+    return p;
   }
 
-  function blocoProduto(id, p) {
-    var nome = id + '-' + p.chave;
-    var radios = [['', 'Não quero']].concat(p.opcoes).map(function (o) {
-      var preco = o[0] ? ' · R$ ' + C.PRODUTOS[p.chave].opcoes[o[0]] : '';
-      var input = el('input', { type: 'radio', name: nome, value: o[0] });
-      if (!o[0]) input.checked = true;
-      return el('label', { class: 'chip' }, [input, el('span', { text: o[1] + preco })]);
-    });
-    var tamanhos = p.chave === 'agasalho'
-      ? [seletor('jaqueta', 'Tamanho da jaqueta'), seletor('calca', 'Tamanho da calça')]
-      : [seletor('camiseta', 'Tamanho da camiseta'), seletor('calcao', 'Tamanho do calção')];
-    var bloco = el('fieldset', { class: 'produto', 'data-chave': p.chave }, [
-      el('legend', { text: p.titulo + (p.soMasc ? ' (só masculino)' : '') }),
-      el('div', { class: 'chips' }, radios),
-      el('div', { class: 'grade-2 tamanhos' }, tamanhos)
-    ]);
-    return bloco;
+  function atualizarPrecoJanela() {
+    var linhas = C.calcularItem(itemDaJanela());
+    var total = linhas.length ? linhas[0].total : 0;
+    $('#j-adicionar').textContent = 'Adicionar · ' + C.moeda(total);
   }
 
-  function adicionarPessoa() {
-    var id = 'p' + (++seq);
-    var card = $('#tpl-pessoa').content.firstElementChild.cloneNode(true);
-    card.dataset.id = id;
-    var seg = $('.modelo', card);
-    C.MODELOS.forEach(function (m, i) {
-      var input = el('input', { type: 'radio', name: id + '-modelo', value: m });
-      if (i === 0) input.checked = true;
-      seg.appendChild(el('label', { class: 'chip' }, [input, el('span', { text: m })]));
-    });
-    var prods = $('.produtos', card);
-    PRODUTOS_UI.forEach(function (p) { prods.appendChild(blocoProduto(id, p)); });
+  function abrirJanela(prod, o) {
+    atual = { chave: prod.chave, opcao: o[0] };
+    var ag = prod.chave === 'agasalho';
+    $('#j-produto').textContent = prod.titulo;
+    $('#j-opcao').textContent = o[1];
+    $('#form-item').reset();
+    $('#j-qtd').value = 1;
+    $('#j-modelo').hidden = ag;
+    $('#j-w-numero').hidden = ag;
+    $('#j-rotulo-nome').textContent = ag ? 'Para quem é? (nome)' : 'Nome na camiseta';
+    var primeiro = $('#j-modelo input');
+    if (primeiro) primeiro.checked = true;
+    $('#j-erros').hidden = true;
+    ajustarJanela();
+    if (janela.showModal) janela.showModal(); else janela.setAttribute('open', '');
+    setTimeout(function () { (ag ? $('#j-nome') : $('#j-modelo input:checked')).focus(); }, 50);
+  }
 
-    card.addEventListener('change', function (e) {
-      if (e.target.name === id + '-modelo') aplicarModelo(card);
-      var bloco = e.target.closest('.produto');
-      if (bloco && e.target.type === 'radio') aplicarOpcao(bloco);
-      atualizarResumo();
+  function fecharJanela() {
+    if (janela.close) janela.close(); else janela.removeAttribute('open');
+  }
+
+  function montarJanela() {
+    var seg = $('#j-modelo');
+    C.MODELOS.forEach(function (m) {
+      seg.appendChild(el('label', { class: 'chip' }, [
+        el('input', { type: 'radio', name: 'j-modelo', value: m }),
+        el('span', { text: m })
+      ]));
     });
-    card.addEventListener('input', atualizarResumo);
-    $('.f-nome', card).addEventListener('input', function (e) {
+    seg.addEventListener('change', ajustarJanela);
+    $('#j-tam1').addEventListener('change', atualizarPrecoJanela);
+    $('#j-qtd').addEventListener('input', atualizarPrecoJanela);
+    $('#j-nome').addEventListener('input', function (e) {
       var pos = e.target.selectionStart;
       e.target.value = e.target.value.toUpperCase();
       e.target.setSelectionRange(pos, pos);
     });
-    $('.f-numero', card).addEventListener('input', function (e) { e.target.value = e.target.value.replace(/\D/g, ''); });
-    $('.remover', card).addEventListener('click', function () {
-      card.remove();
-      renumerar();
+    $('#j-numero').addEventListener('input', function (e) { e.target.value = e.target.value.replace(/\D/g, ''); });
+    function mudarQtd(d) {
+      var q = $('#j-qtd');
+      q.value = Math.min(20, Math.max(1, (parseInt(q.value, 10) || 1) + d));
+      atualizarPrecoJanela();
+    }
+    $('#j-menos').addEventListener('click', function () { mudarQtd(-1); });
+    $('#j-mais').addEventListener('click', function () { mudarQtd(1); });
+    $('#j-fechar').addEventListener('click', fecharJanela);
+    $('#j-cancelar').addEventListener('click', fecharJanela);
+    janela.addEventListener('click', function (e) { if (e.target === janela) fecharJanela(); });
+
+    $('#form-item').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var item = itemDaJanela();
+      // Reaproveita a validação do pedido, só para este item.
+      var erros = C.validarPedido({ responsavel: 'x', telefone: '0000000000', pessoas: [item], patrocinios: [] })
+        .map(function (m) { return m.replace(/^Pessoa 1: /, ''); })
+        .map(function (m) { return m.charAt(0).toUpperCase() + m.slice(1); });
+      var box = $('#j-erros');
+      box.innerHTML = '';
+      if (erros.length) {
+        box.appendChild(el('ul', {}, erros.map(function (m) { return el('li', { text: m }); })));
+        box.hidden = false;
+        return;
+      }
+      box.hidden = true;
+      carrinho.push(item);
+      fecharJanela();
+      desenharCarrinho();
       atualizarResumo();
-    });
-
-    $('#pessoas').appendChild(card);
-    aplicarModelo(card);
-    renumerar();
-    atualizarResumo();
-    return card;
-  }
-
-  function renumerar() {
-    var cards = $$('.pessoa');
-    cards.forEach(function (c, i) {
-      $('.idx', c).textContent = i + 1;
-      $('.remover', c).hidden = false;
+      avisar('Adicionado ao pedido ✓');
     });
   }
 
-  function modeloDe(card) { var r = $('.modelo input:checked', card); return r ? r.value : 'Masculino'; }
-  function opcaoDe(bloco) { var r = $('input[type=radio]:checked', bloco); return r ? r.value : ''; }
+  function avisar(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(avisar.t);
+    avisar.t = setTimeout(function () { t.hidden = true; }, 2200);
+  }
 
-  function lerPessoa(card) {
-    var p = {
-      nome: $('.f-nome', card).value.trim(),
-      numero: $('.f-numero', card).value.trim(),
-      qtd: parseInt($('.f-qtd', card).value, 10) || 0,
-      modelo: modeloDe(card),
-      novo: null, antigo: null, agasalho: null
-    };
-    $$('.produto', card).forEach(function (b) {
-      var op = opcaoDe(b);
-      if (!op || b.hidden) return;
-      if (b.dataset.chave === 'agasalho') p.agasalho = { opcao: op, tamJaqueta: $('.t-jaqueta', b).value, tamCalca: $('.t-calca', b).value };
-      else p[b.dataset.chave] = { opcao: op, tamanho: $('.t-camiseta', b).value, tamCalcao: $('.t-calcao', b).value };
+  // ---------- carrinho ----------
+  function descricaoItem(p) {
+    var l = C.calcularItem(p)[0];
+    var tam = [];
+    if (l.tamanho && l.tamanho !== '-') tam.push((p.agasalho ? 'Jaqueta ' : 'Camiseta ') + l.tamanho);
+    if (l.tamCalcao && l.tamCalcao !== '-') tam.push((p.agasalho ? 'Calça ' : p.modelo === 'Feminino' ? 'Shorts ' : 'Calção ') + l.tamCalcao);
+    var quem = p.nome + (p.numero ? ' #' + p.numero : '');
+    var detalhe = [p.agasalho ? null : p.modelo, quem].concat(tam).filter(Boolean).join(' · ');
+    return { titulo: (l.qtd > 1 ? l.qtd + '× ' : '') + l.produto + ' · ' + l.opcao, detalhe: detalhe, total: l.total };
+  }
+
+  function desenharCarrinho() {
+    var ul = $('#carrinho');
+    ul.innerHTML = '';
+    if (!carrinho.length) {
+      ul.appendChild(el('li', { class: 'vazio', text: 'Nenhum item ainda. Escolha os produtos acima.' }));
+      return;
+    }
+    carrinho.forEach(function (p, i) {
+      var d = descricaoItem(p);
+      var rem = el('button', { type: 'button', class: 'remover', 'aria-label': 'Remover ' + d.titulo, text: 'Remover' });
+      rem.addEventListener('click', function () {
+        carrinho.splice(i, 1);
+        desenharCarrinho();
+        atualizarResumo();
+      });
+      ul.appendChild(el('li', {}, [
+        el('div', {}, [el('strong', { text: d.titulo }), el('span', { class: 'dica', text: d.detalhe })]),
+        el('div', { class: 'item-dir' }, [el('b', { text: C.moeda(d.total) }), rem])
+      ]));
     });
-    return p;
   }
 
   function lerPedido() {
@@ -198,7 +267,7 @@
       responsavel: $('#responsavel').value.trim(),
       telefone: $('#telefone').value.trim(),
       observacoes: $('#observacoes').value.trim(),
-      pessoas: $$('.pessoa').map(lerPessoa).filter(function (p) { return !C.pessoaVazia(p); }),
+      pessoas: carrinho.slice(),
       patrocinios: selecionados.map(function (id) { return { id: id }; }),
       marca: $('#marca').value.trim()
     };
@@ -262,8 +331,8 @@
   }
 
   function carregarReservados() {
-    if (!API_URL) return Promise.resolve();
-    return fetch(API_URL + '?acao=patrocinios')
+    if (!API_URL) return;
+    fetch(API_URL + '?acao=patrocinios')
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok) {
@@ -273,7 +342,7 @@
           atualizarResumo();
         }
       })
-      .catch(function () { /* mantém o mapa todo livre; o servidor confere no envio */ });
+      .catch(function () { /* o servidor confere de novo no envio */ });
   }
 
   // ---------- envio ----------
@@ -290,6 +359,10 @@
   function enviar() {
     var pedido = lerPedido();
     var erros = C.validarPedido(pedido);
+    if (!pedido.pessoas.length && !pedido.patrocinios.length) {
+      erros = erros.filter(function (m) { return m.indexOf('pelo menos uma pessoa') < 0; });
+      erros.unshift('Adicione pelo menos um produto (ou escolha um patrocínio).');
+    }
     if (!API_URL) erros.push('O site ainda não está ligado à planilha (config.js). Avise a organização.');
     mostrarErros(erros);
     if (erros.length) return;
@@ -336,14 +409,13 @@
   }
 
   // ---------- início ----------
-  $('#add-pessoa').addEventListener('click', function () {
-    var card = adicionarPessoa();
-    $('.f-nome', card).focus();
-  });
   $('#enviar').addEventListener('click', enviar);
   $('#marca').addEventListener('input', atualizarResumo);
   if (!API_URL) $('#aviso-api').hidden = false;
-  adicionarPessoa();
+  desenharLoja();
+  montarJanela();
+  desenharCarrinho();
   desenharPatrocinios();
+  atualizarResumo();
   carregarReservados();
 })();

@@ -23,36 +23,18 @@
     <div id="aviso-api" class="aviso" hidden>O endereço da API ainda não foi configurado em <code>config.js</code>. Dá para ver o formulário, mas não dá para enviar.</div>
 
     <section class="bloco">
-      <h2><span class="num">1</span> Seus dados</h2>
-      <div class="grade-2">
-        <label>Seu nome
-          <input id="responsavel" autocomplete="name" required>
-        </label>
-        <label>Telefone / WhatsApp
-          <input id="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
-        </label>
-      </div>
+      <h2><span class="num">1</span> Escolha os produtos</h2>
+      <p class="dica">Toque em <b>Adicionar</b> no que quiser. Você pode adicionar quantos itens precisar, para você e para outras pessoas.</p>
+      <div id="loja" class="loja"></div>
+    </section>
+
+    <section class="bloco" id="sec-carrinho">
+      <h2><span class="num">2</span> Seu pedido</h2>
+      <ul id="carrinho" class="carrinho"></ul>
     </section>
 
     <section class="bloco">
-      <h2><span class="num">2</span> Os uniformes</h2>
-      <div class="vitrine">
-        <figure class="foto"><a href="img/kit-novo.jpg" target="_blank" rel="noopener"><img src="img/kit-novo.jpg" alt="Uniforme novo: frente e costas, com calção e meião" loading="lazy"></a><figcaption><strong>Uniforme novo</strong><span>Kit completo R$ 94 · Só camiseta R$ 47</span></figcaption></figure>
-        <figure class="foto"><a href="img/kit-antigo.jpg" target="_blank" rel="noopener"><img src="img/kit-antigo.jpg" alt="Uniforme antigo: frente e costas, com calção e meião" loading="lazy"></a><figcaption><strong>Uniforme antigo</strong><span>Camiseta, calção e meião R$ 94 · Só camiseta R$ 47</span></figcaption></figure>
-        <figure class="foto"><a href="img/agasalho.jpg" target="_blank" rel="noopener"><img src="img/agasalho.jpg" alt="Agasalho: jaqueta e calça" loading="lazy"></a><figcaption><strong>Agasalho (masculino)</strong><span>Kit R$ 250 · Só blusa R$ 145 · Só calça R$ 105</span></figcaption></figure>
-      </div>
-      <p class="dica" style="margin:10px 0 0">Toque na foto para ver maior.</p>
-    </section>
-
-    <section class="bloco">
-      <h2><span class="num">3</span> Para quem é o pedido</h2>
-      <p class="dica">Adicione uma pessoa para cada uniforme com nome diferente. Você pode adicionar quantas quiser.</p>
-      <div id="pessoas"></div>
-      <button type="button" id="add-pessoa" class="btn-sec">+ Adicionar pessoa</button>
-    </section>
-
-    <section class="bloco">
-      <h2><span class="num">4</span> Patrocínio <small>(opcional)</small></h2>
+      <h2><span class="num">3</span> Patrocínio <small>(opcional)</small></h2>
       <p class="dica">Toque num espaço livre para colocar a sua marca no uniforme. Cada espaço tem um só patrocinador.</p>
       <div class="legenda">
         <span><i class="sw livre"></i>Livre</span>
@@ -70,8 +52,18 @@
     </section>
 
     <section class="bloco">
-      <h2><span class="num">5</span> Observações <small>(opcional)</small></h2>
-      <textarea id="observacoes" rows="2" placeholder="Algo que precisamos saber?"></textarea>
+      <h2><span class="num">4</span> Seus dados</h2>
+      <div class="grade-2">
+        <label>Seu nome
+          <input id="responsavel" autocomplete="name" required>
+        </label>
+        <label>Telefone / WhatsApp
+          <input id="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
+        </label>
+      </div>
+      <label style="margin-top:12px">Observações <small>(opcional)</small>
+        <textarea id="observacoes" rows="2" placeholder="Algo que precisamos saber?"></textarea>
+      </label>
     </section>
 
     <div id="erros" class="erros" hidden></div>
@@ -107,22 +99,40 @@
     </section>
   </main>
 
-  <template id="tpl-pessoa">
-    <article class="pessoa">
-      <header>
-        <h3>Pessoa <span class="idx"></span></h3>
-        <button type="button" class="remover" aria-label="Remover pessoa">Remover</button>
+  <dialog id="janela" class="janela">
+    <form method="dialog" id="form-item">
+      <header class="janela-topo">
+        <div><p id="j-produto" class="j-produto"></p><h3 id="j-opcao"></h3></div>
+        <button type="button" class="fechar" id="j-fechar" aria-label="Fechar">×</button>
       </header>
-      <fieldset class="seg modelo"><legend>Modelo</legend></fieldset>
-      <div class="grade-3">
-        <label>Nome na camiseta <input class="f-nome" maxlength="20" autocapitalize="characters"></label>
-        <label>Número <small>(opcional)</small> <input class="f-numero" inputmode="numeric" maxlength="3" placeholder="Sem número"></label>
-        <label>Quantidade <input class="f-qtd" type="number" min="1" max="20" value="1"></label>
+      <div class="janela-corpo">
+        <fieldset class="seg" id="j-modelo"><legend>Modelo</legend></fieldset>
+        <div class="grade-nome">
+          <label><span id="j-rotulo-nome">Nome na camiseta</span> <input id="j-nome" maxlength="20" autocapitalize="characters"></label>
+          <label id="j-w-numero">Número <small>(opcional)</small> <input id="j-numero" inputmode="numeric" maxlength="3" placeholder="Sem número"></label>
+        </div>
+        <div class="grade-2">
+          <label id="j-w-tam1"><span id="j-rotulo-tam1"></span><select id="j-tam1"></select></label>
+          <label id="j-w-tam2"><span id="j-rotulo-tam2"></span><select id="j-tam2"></select></label>
+        </div>
+        <label class="j-qtd">Quantidade
+          <span class="stepper">
+            <button type="button" id="j-menos" aria-label="Diminuir">−</button>
+            <input id="j-qtd" type="number" min="1" max="20" value="1" inputmode="numeric">
+            <button type="button" id="j-mais" aria-label="Aumentar">+</button>
+          </span>
+        </label>
+        <details class="medidas"><summary>Ver tabela de medidas</summary><div class="medidas-corpo" id="j-medidas"></div></details>
+        <div id="j-erros" class="erros" hidden></div>
       </div>
-      <div class="produtos"></div>
-      <details class="medidas"><summary>Ver tabela de medidas</summary><div class="medidas-corpo"></div></details>
-    </article>
-  </template>
+      <footer class="janela-rodape">
+        <button type="button" class="btn-sec" id="j-cancelar">Cancelar</button>
+        <button type="submit" class="btn" id="j-adicionar">Adicionar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="config.js"></script>
   <script src="catalogo.js"></script>
