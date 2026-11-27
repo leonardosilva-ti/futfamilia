@@ -26,7 +26,6 @@
     (filhos || []).forEach(function (f) { if (f) e.appendChild(f); });
     return e;
   }
-  function precoCurto(v) { return C.moeda(v).replace(',00', ''); }
 
   // ---------- telefone ----------
   $('#telefone').addEventListener('input', function (e) {
@@ -44,7 +43,7 @@
       var botoes = prod.opcoes.map(function (o) {
         var b = el('button', { type: 'button', class: 'opcao-loja' }, [
           el('span', { text: o[1] }),
-          el('b', { text: precoCurto(C.PRODUTOS[prod.chave].opcoes[o[0]]) }),
+          el('b', { text: C.moeda(C.PRODUTOS[prod.chave].opcoes[o[0]]) }),
           el('span', { class: 'add', text: 'Adicionar' })
         ]);
         b.addEventListener('click', function () { abrirJanela(prod, o); });
@@ -70,7 +69,7 @@
     select.innerHTML = '';
     select.appendChild(el('option', { value: '', text: 'Escolha' }));
     tabela.linhas.forEach(function (l) {
-      var extra = comAdicional && C.ADICIONAL_TAMANHO[l.t] ? ' (+R$ ' + C.ADICIONAL_TAMANHO[l.t] + ')' : '';
+      var extra = comAdicional && C.ADICIONAL_TAMANHO[l.t] ? ' (+' + C.moeda(C.ADICIONAL_TAMANHO[l.t]) + ')' : '';
       select.appendChild(el('option', { value: l.t, text: l.t + extra }));
     });
   }

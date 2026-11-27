@@ -265,7 +265,9 @@ legend { font-size: 14px; color: var(--suave); padding: 0; margin-bottom: 6px; }
 .janela-topo h3 { margin: 2px 0 0; font: 700 26px var(--display); text-transform: uppercase; }
 .fechar { background: none; border: 0; color: var(--suave); font-size: 30px; line-height: 1; cursor: pointer; padding: 0 4px; }
 .janela-corpo { padding: 8px 16px; overflow: auto; display: grid; gap: 14px; }
-.grade-nome { display: grid; grid-template-columns: 1fr 110px; gap: 12px; }
+.grade-nome { display: grid; grid-template-columns: 1fr 110px; gap: 12px; align-items: end; }
+.grade-nome label { white-space: nowrap; }
+#j-numero { text-align: center; }
 .janela-rodape { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linha); }
 .janela-rodape .btn-sec { width: auto; border-style: solid; }
 .j-qtd { display: flex; align-items: center; gap: 12px; }
