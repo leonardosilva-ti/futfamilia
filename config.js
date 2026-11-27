@@ -1,2 +1,2 @@
 // Cole aqui a URL do App da Web do Apps Script (termina em /exec).
-var API_URL = '';
+var API_URL = 'https://script.google.com/macros/s/AKfycbyvgWpFfLYqcbl6HJwkXOmQRHikdqtfM08cPIiCxzMnJ0mYOmHx-tl5B5HGo_2u4dZf/exec';
