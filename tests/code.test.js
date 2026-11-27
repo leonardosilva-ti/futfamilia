@@ -22,7 +22,7 @@ test('inicializarPlanilha cria abas, patrocínios e senha uma única vez', () =>
   ctx.inicializarPlanilha();
   const senha = props.SENHA_PAINEL;
   ctx.inicializarPlanilha();
-  assert.deepEqual(Object.keys(ss._abas).sort(), ['Itens', 'Patrocínios', 'Pedidos']);
+  assert.deepEqual(Object.keys(ss._abas).sort(), ['Itens', 'Pagamentos', 'Patrocínios', 'Pedidos']);
   assert.equal(ss._abas['Patrocínios'].getLastRow(), 12);
   assert.equal(ss._abas['Pedidos'].getLastRow(), 1);
   assert.equal(senha.length, 8);
@@ -110,4 +110,38 @@ test('chave PIX: painel lê e salva, pedido devolve a chave', () => {
   assert.equal(post(ctx, { acao: 'salvarPix', senha, pix: '  fut@familia.com  ' }).ok, true);
   assert.equal(post(ctx, { acao: 'admin', senha }).config.pix, 'fut@familia.com');
   assert.equal(post(ctx, pedido()).pix, 'fut@familia.com');
+});
+
+test('pagamentos: registrar, listar no painel e remover', () => {
+  const { ctx, props, ss } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido()); // FF-0001, total 345
+  assert.equal(post(ctx, { acao: 'registrarPagamento', senha: 'x', pedido: 'FF-0001', valor: 10 }).erro, 'senha');
+  assert.equal(post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-9999', valor: 10 }).erro, 'pedido_inexistente');
+  assert.equal(post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 0 }).erro, 'valor_invalido');
+  assert.equal(post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 'abc' }).erro, 'valor_invalido');
+  const a = post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 50.555, obs: 'pix' });
+  assert.equal(a.ok, true);
+  assert.equal(a.pagamento.ID, 'PG-0001');
+  assert.equal(a.pagamento.Valor, 50.56);
+  post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 20 });
+  let painel = post(ctx, { acao: 'admin', senha });
+  assert.deepEqual(painel.pagamentos.map((p) => [p.ID, p['ID Pedido'], p.Valor, p['Observação']]),
+    [['PG-0001', 'FF-0001', 50.56, 'pix'], ['PG-0002', 'FF-0001', 20, '']]);
+  assert.equal(post(ctx, { acao: 'removerPagamento', senha, id: 'PG-0001' }).ok, true);
+  assert.equal(post(ctx, { acao: 'removerPagamento', senha, id: 'PG-0001' }).erro, 'pagamento_inexistente');
+  painel = post(ctx, { acao: 'admin', senha });
+  assert.deepEqual(painel.pagamentos.map((p) => p.ID), ['PG-0002']);
+  assert.equal(post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 5 }).pagamento.ID, 'PG-0003');
+  assert.ok(ss._abas['Pagamentos']);
+});
+
+test('pagamentos funcionam mesmo sem rodar inicializarPlanilha de novo', () => {
+  const { ctx, props, ss } = carregar();
+  ctx.inicializarPlanilha();
+  delete ss._abas['Pagamentos']; // planilha criada antes desta versão
+  post(ctx, pedido());
+  assert.equal(post(ctx, { acao: 'admin', senha: props.SENHA_PAINEL }).pagamentos.length, 0);
+  assert.equal(post(ctx, { acao: 'registrarPagamento', senha: props.SENHA_PAINEL, pedido: 'FF-0001', valor: 10 }).ok, true);
 });

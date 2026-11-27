@@ -55,6 +55,31 @@ test('patrocínios lista só os reservados e pedidos resume valores', () => {
     ],
   });
   assert.deepEqual(aba(tabs, 'Patrocínios').linhas, [['Peito (master)', 200, 'Padaria', 'Maria', '119', 'FF-0001']]);
-  assert.deepEqual(aba(tabs, 'Pedidos').colunas, ['PEDIDO', 'DATA', 'RESPONSÁVEL', 'TELEFONE', 'TOTAL', '15/12', '15/01']);
-  assert.deepEqual(aba(tabs, 'Pedidos').linhas[0].slice(2), ['Maria', '119', 94, 47, 47]);
+  assert.deepEqual(aba(tabs, 'Pedidos').colunas, ['PEDIDO', 'DATA', 'RESPONSÁVEL', 'TELEFONE', 'TOTAL', '15/12', '15/01', 'PAGO', 'FALTA', 'SITUAÇÃO']);
+  assert.deepEqual(aba(tabs, 'Pedidos').linhas[0].slice(2), ['Maria', '119', 94, 47, 47, 0, 94, 'Pendente']);
+});
+
+test('situacaoPagamento classifica pelo valor pago', () => {
+  const { situacaoPagamento } = require('../tabelas.js');
+  const ped = { Total: 100, 'Parcela 15/12': 50 };
+  assert.equal(situacaoPagamento(ped, 0), 'Pendente');
+  assert.equal(situacaoPagamento(ped, 20), 'Parcial');
+  assert.equal(situacaoPagamento(ped, 50), '1ª parcela paga');
+  assert.equal(situacaoPagamento(ped, 100), 'Quitado');
+  assert.equal(situacaoPagamento(ped, 120), 'Quitado');
+});
+
+test('pedidos somam pagamentos e aba Pagamentos lista cada lançamento', () => {
+  const tabs = montarTabelas({
+    pedidos: [{ ID: 'FF-0001', Data: '', 'Responsável': 'Maria', Telefone: '119', Total: 100, 'Parcela 15/12': 50, 'Parcela 15/01': 50 }],
+    itens: [], patrocinios: [],
+    pagamentos: [
+      { ID: 'PG-0001', 'ID Pedido': 'FF-0001', Data: '', Valor: 30, 'Observação': 'pix' },
+      { ID: 'PG-0002', 'ID Pedido': 'FF-0001', Data: '', Valor: 25.5, 'Observação': '' },
+    ],
+  });
+  assert.deepEqual(aba(tabs, 'Pedidos').linhas[0].slice(7), [55.5, 44.5, '1ª parcela paga']);
+  const pg = aba(tabs, 'Pagamentos');
+  assert.deepEqual(pg.colunas, ['PEDIDO', 'RESPONSÁVEL', 'DATA', 'VALOR', 'OBSERVAÇÃO']);
+  assert.deepEqual(pg.linhas.map((l) => [l[0], l[1], l[3], l[4]]), [['FF-0001', 'Maria', 30, 'pix'], ['FF-0001', 'Maria', 25.5, '']]);
 });

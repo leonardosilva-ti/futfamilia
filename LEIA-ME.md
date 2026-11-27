@@ -47,6 +47,13 @@ Endereços:
 - Site: `https://leonardosilva-ti.github.io/futfamilia/`
 - Painel: `https://leonardosilva-ti.github.io/futfamilia/admin.html`
 
+## Pagamentos e chave PIX
+
+No painel, abra um pedido para registrar cada pagamento recebido (valor e observação).
+O painel mostra quanto foi pago, quanto falta e a situação (Pendente, Parcial,
+1ª parcela paga, Quitado). Os lançamentos ficam na aba **Pagamentos** da planilha.
+A chave PIX exibida após o pedido é configurada no próprio painel.
+
 ## Mudar preços, tamanhos ou patrocínios
 
 1. Edite `catalogo.js`.

@@ -26,6 +26,11 @@ var ABAS = {
     nome: 'Patrocínios',
     colunas: ['ID', 'Local', 'Valor', 'ID Pedido', 'Responsável', 'Telefone', 'Marca', 'Data'],
     texto: ['Telefone']
+  },
+  pagamentos: {
+    nome: 'Pagamentos',
+    colunas: ['ID', 'ID Pedido', 'Data', 'Valor', 'Observação'],
+    texto: []
   }
 };
 var COL_PATRO_PEDIDO = 4; // coluna "ID Pedido" na aba Patrocínios
@@ -79,6 +84,8 @@ function doPost(e) {
     if (corpo.acao === 'pedido') return json_(registrarPedido_(corpo));
     if (corpo.acao === 'admin') return json_(painel_(corpo.senha));
     if (corpo.acao === 'salvarPix') return json_(salvarPix_(corpo.senha, corpo.pix));
+    if (corpo.acao === 'registrarPagamento') return json_(registrarPagamento_(corpo));
+    if (corpo.acao === 'removerPagamento') return json_(removerPagamento_(corpo.senha, corpo.id));
     return json_({ ok: false, erro: 'acao_desconhecida' });
   } catch (err) {
     return json_({ ok: false, erro: 'interno', mensagem: String(err && err.message || err) });
@@ -101,7 +108,7 @@ function registrarPedido_(pedido) {
 
     var calc = Catalogo.calcularPedido(pedido);
     var sPed = ss.getSheetByName(ABAS.pedidos.nome);
-    var id = proximoId_(sPed);
+    var id = proximoId_(sPed, 'FF');
     var agora = new Date();
     var resp = String(pedido.responsavel).trim();
     var tel = String(pedido.telefone).trim();
@@ -145,6 +152,7 @@ function painel_(senha) {
     pedidos: lerAba_(ABAS.pedidos),
     itens: lerAba_(ABAS.itens),
     patrocinios: lerAba_(ABAS.patrocinios),
+    pagamentos: lerAba_(ABAS.pagamentos),
     config: { pix: chavePix_() }
   };
 }
@@ -157,7 +165,7 @@ function salvarPix_(senha, pix) {
 }
 
 function lerAba_(def) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(def.nome);
+  var sh = aba_(def);
   var n = sh.getLastRow() - 1;
   if (n < 1) return [];
   return sh.getRange(2, 1, n, def.colunas.length).getValues().map(function (l) {
@@ -167,15 +175,73 @@ function lerAba_(def) {
   });
 }
 
-function proximoId_(sPed) {
-  var n = sPed.getLastRow() - 1, maior = 0;
+function proximoId_(sh, prefixo) {
+  var n = sh.getLastRow() - 1, maior = 0;
+  var re = new RegExp('^' + prefixo + '-(\\d+)$');
   if (n > 0) {
-    sPed.getRange(2, 1, n, 1).getValues().forEach(function (l) {
-      var m = /^FF-(\d+)$/.exec(String(l[0]));
+    sh.getRange(2, 1, n, 1).getValues().forEach(function (l) {
+      var m = re.exec(String(l[0]));
       if (m) maior = Math.max(maior, parseInt(m[1], 10));
     });
   }
-  return 'FF-' + ('000' + (maior + 1)).slice(-4);
+  return prefixo + '-' + ('000' + (maior + 1)).slice(-4);
+}
+
+// Devolve a aba; cria com cabeçalho se ainda não existir (planilhas antigas).
+function aba_(def) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(def.nome);
+  if (!sh) {
+    sh = ss.insertSheet(def.nome);
+    sh.getRange(1, 1, 1, def.colunas.length).setValues([def.colunas]);
+    sh.getRange(1, 1, 1, def.colunas.length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function linhaDoId_(sh, id) {
+  var n = sh.getLastRow() - 1;
+  if (n < 1) return -1;
+  var ids = sh.getRange(2, 1, n, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
+  return -1;
+}
+
+function registrarPagamento_(corpo) {
+  if (!senhaOk_(corpo.senha)) return { ok: false, erro: 'senha' };
+  var valor = Math.round(Number(corpo.valor) * 100) / 100;
+  if (!isFinite(valor) || valor <= 0) return { ok: false, erro: 'valor_invalido' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sPed = aba_(ABAS.pedidos);
+    var pedido = String(corpo.pedido || '').trim();
+    if (linhaDoId_(sPed, pedido) < 0) return { ok: false, erro: 'pedido_inexistente' };
+    var sPag = aba_(ABAS.pagamentos);
+    var linha = [proximoId_(sPag, 'PG'), pedido, new Date(), valor, String(corpo.obs || '').trim().slice(0, 200)];
+    sPag.appendRow(linha);
+    var pag = {};
+    ABAS.pagamentos.colunas.forEach(function (c, i) { pag[c] = linha[i]; });
+    return { ok: true, pagamento: pag };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function removerPagamento_(senha, id) {
+  if (!senhaOk_(senha)) return { ok: false, erro: 'senha' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sPag = aba_(ABAS.pagamentos);
+    var linha = linhaDoId_(sPag, id);
+    if (linha < 0) return { ok: false, erro: 'pagamento_inexistente' };
+    sPag.deleteRow(linha);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function idsPatrocinios_(sp) {

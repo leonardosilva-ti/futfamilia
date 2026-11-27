@@ -36,6 +36,26 @@ var Tabelas = (function () {
     return tabs;
   }
 
+  function centavos(v) { return Math.round((Number(v) || 0) * 100); }
+
+  function pagoPorPedido(pagamentos) {
+    var m = {};
+    (pagamentos || []).forEach(function (p) {
+      var id = txt(p['ID Pedido']);
+      m[id] = (m[id] || 0) + centavos(p['Valor']);
+    });
+    Object.keys(m).forEach(function (k) { m[k] = m[k] / 100; });
+    return m;
+  }
+
+  function situacaoPagamento(pedido, pago) {
+    var c = centavos(pago);
+    if (c <= 0) return 'Pendente';
+    if (c >= centavos(pedido['Total'])) return 'Quitado';
+    if (c >= centavos(pedido['Parcela 15/12'])) return '1ª parcela paga';
+    return 'Parcial';
+  }
+
   function montarTabelas(dados) {
     var itens = dados.itens || [];
     var tabs = uniforme(itens, 'Uniforme novo', 'Novo', true)
@@ -57,18 +77,32 @@ var Tabelas = (function () {
       })
     });
 
+    var pagos = pagoPorPedido(dados.pagamentos);
+    var nomes = {};
     tabs.push({
       aba: 'Pedidos',
-      colunas: ['PEDIDO', 'DATA', 'RESPONSÁVEL', 'TELEFONE', 'TOTAL', '15/12', '15/01'],
+      colunas: ['PEDIDO', 'DATA', 'RESPONSÁVEL', 'TELEFONE', 'TOTAL', '15/12', '15/01', 'PAGO', 'FALTA', 'SITUAÇÃO'],
       linhas: (dados.pedidos || []).map(function (p) {
-        return [txt(p['ID']), dataBR(p['Data']), txt(p['Responsável']), txt(p['Telefone']),
-          Number(p['Total']) || 0, Number(p['Parcela 15/12']) || 0, Number(p['Parcela 15/01']) || 0];
+        var id = txt(p['ID']), pago = pagos[id] || 0, total = Number(p['Total']) || 0;
+        nomes[id] = txt(p['Responsável']);
+        return [id, dataBR(p['Data']), txt(p['Responsável']), txt(p['Telefone']),
+          total, Number(p['Parcela 15/12']) || 0, Number(p['Parcela 15/01']) || 0,
+          pago, Math.max(0, (centavos(total) - centavos(pago)) / 100), situacaoPagamento(p, pago)];
+      })
+    });
+
+    tabs.push({
+      aba: 'Pagamentos',
+      colunas: ['PEDIDO', 'RESPONSÁVEL', 'DATA', 'VALOR', 'OBSERVAÇÃO'],
+      linhas: (dados.pagamentos || []).map(function (p) {
+        var id = txt(p['ID Pedido']);
+        return [id, nomes[id] || '', dataBR(p['Data']), Number(p['Valor']) || 0, txt(p['Observação'])];
       })
     });
     return tabs;
   }
 
-  return { montarTabelas: montarTabelas, dataBR: dataBR };
+  return { montarTabelas: montarTabelas, dataBR: dataBR, pagoPorPedido: pagoPorPedido, situacaoPagamento: situacaoPagamento };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Tabelas;
