@@ -216,6 +216,7 @@ test('consultarPedido exige número e telefone corretos e devolve o pedido com p
   assert.equal(r.pagamentos.length, 1);
   assert.equal(r.pix, 'chave@pix');
   assert.equal(r.edicaoLiberada, true);
+  assert.equal(r.acesso, 'completo');
 });
 
 test('editarMeuPedido altera itens e dados, mantém patrocínio e pagamentos', () => {
@@ -261,4 +262,32 @@ test('PIX guarda instituição e nome do recebedor e devolve nas telas do client
   assert.deepEqual([ped.pix, ped.pixBanco, ped.pixNome], ['chave@pix', 'Nubank', 'Leonardo S.']);
   const meu = post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11988887777' });
   assert.deepEqual([meu.pix, meu.pixBanco, meu.pixNome], ['chave@pix', 'Nubank', 'Leonardo S.']);
+});
+
+test('consultarPedido só com telefone: um pedido abre direto, vários viram lista', () => {
+  const { ctx } = carregar();
+  ctx.inicializarPlanilha();
+  post(ctx, pedido()); // FF-0001 tel 11988887777
+  const um = post(ctx, { acao: 'consultarPedido', telefone: '(11) 98888-7777' });
+  assert.deepEqual([um.ok, um.acesso, um.pedido.ID], [true, 'completo', 'FF-0001']);
+  post(ctx, pedido({ responsavel: 'Maria de novo' })); // FF-0002 mesmo telefone
+  post(ctx, pedido({ telefone: '(21) 97777-6666' })); // FF-0003 outro telefone
+  const varios = post(ctx, { acao: 'consultarPedido', telefone: '11988887777' });
+  assert.equal(varios.ok, true);
+  assert.deepEqual(varios.lista.map((p) => p.ID), ['FF-0001', 'FF-0002']);
+  assert.equal(varios.pedido, undefined);
+  assert.equal(post(ctx, { acao: 'consultarPedido', telefone: '31911112222' }).erro, 'nao_encontrado');
+});
+
+test('consultarPedido só com número: leitura, telefone mascarado, sem edição', () => {
+  const { ctx } = carregar();
+  ctx.inicializarPlanilha();
+  post(ctx, pedido());
+  const r = post(ctx, { acao: 'consultarPedido', id: 'FF-0001' });
+  assert.deepEqual([r.ok, r.acesso, r.edicaoLiberada], [true, 'leitura', false]);
+  assert.ok(!r.pedido.Telefone.includes('98888'));
+  assert.ok(r.pedido.Telefone.endsWith('7777'));
+  assert.equal(r.itens.length, 3);
+  assert.equal(post(ctx, { acao: 'consultarPedido' }).erro, 'nao_encontrado');
+  assert.equal(post(ctx, { acao: 'editarMeuPedido', id: 'FF-0001', pedido: pedido() }).erro, 'nao_encontrado');
 });

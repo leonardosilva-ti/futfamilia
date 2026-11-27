@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>FutFamília · Meu pedido</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#0c0e11">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,8 +17,13 @@
 <body class="sem-barra">
   <header class="topo">
     <div class="wrap">
-      <p class="marca-time">FutFamília</p>
-      <h1>Meu pedido</h1>
+      <div class="topo-marca">
+        <img class="logo" src="img/logo/escudo-colorido.svg" alt="Escudo do Fut Família F.C." width="72" height="72">
+        <div>
+          <p class="marca-time">Fut Família F.C.</p>
+          <h1>Meu pedido</h1>
+        </div>
+      </div>
       <p class="sub">Veja seu pedido, quanto já foi pago e a chave PIX. Você também pode alterar tamanhos, nomes e itens.</p>
       <a class="link-voltar" href="./">← Fazer um novo pedido</a>
     </div>
@@ -24,12 +33,18 @@
     <section id="entrar" class="bloco">
       <h2>Encontrar meu pedido</h2>
       <form id="form-entrar" class="grade-2">
-        <label>Número do pedido <input id="in-id" placeholder="FF-0001" autocapitalize="characters" required></label>
-        <label>Telefone usado no pedido <input id="in-tel" type="tel" inputmode="tel" placeholder="(00) 00000-0000" required></label>
+        <label>Número do pedido <input id="in-id" placeholder="FF-0001" autocapitalize="characters"></label>
+        <label>ou telefone usado no pedido <input id="in-tel" type="tel" inputmode="tel" placeholder="(00) 00000-0000"></label>
         <button type="submit" class="btn" id="btn-entrar">Ver meu pedido</button>
       </form>
       <p id="entrar-erro" class="erros" hidden></p>
-      <p class="dica" style="margin:12px 0 0">O número do pedido aparece na tela de confirmação (ex.: FF-0007).</p>
+      <p class="dica" style="margin:12px 0 0">Preencha um dos dois. Com o telefone você vê e altera o pedido; só com o número (ex.: FF-0007) dá para ver, e para alterar pedimos o telefone.</p>
+    </section>
+
+    <section id="escolher" class="bloco" hidden>
+      <h2>Seus pedidos</h2>
+      <p class="dica">Encontramos mais de um pedido com esse telefone. Escolha qual quer ver:</p>
+      <div id="lista-pedidos" class="lista-pedidos"></div>
     </section>
 
     <div id="area" hidden>
@@ -72,6 +87,14 @@
           <button type="button" id="btn-editar" class="btn-sec btn-pequeno">Editar pedido</button>
         </div>
         <p id="mp-bloqueado" class="aviso" hidden>As alterações pelo site foram encerradas. Para mudar algo, fale no WhatsApp.</p>
+        <form id="confirmar" class="confirmar" hidden>
+          <p>Para alterar este pedido, confirme o telefone usado nele:</p>
+          <div class="confirmar-linha">
+            <input id="conf-tel" type="tel" inputmode="tel" placeholder="(00) 00000-0000">
+            <button type="submit" class="btn btn-pequeno" id="btn-confirmar">Confirmar</button>
+          </div>
+          <p id="conf-erro" class="dica erro-txt" hidden></p>
+        </form>
         <ul id="mp-itens" class="carrinho"></ul>
         <p id="mp-obs" class="dica" hidden></p>
       </section>

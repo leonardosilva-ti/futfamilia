@@ -36,9 +36,28 @@
   }
 
   // ---------- entrar ----------
+  function mostrarLista(lista, telefone) {
+    var box = $('#lista-pedidos');
+    box.innerHTML = '';
+    lista.forEach(function (p) {
+      var b = el('button', { type: 'button', class: 'item-pedido' }, [
+        el('span', {}, [el('strong', { text: p.ID }), el('small', { text: Tabelas.dataBR(p.Data).slice(0, 10) + ' · ' + p['Responsável'] })]),
+        el('b', { text: C.moeda(p.Total) })
+      ]);
+      b.addEventListener('click', function () { entrar(String(p.ID), telefone); });
+      box.appendChild(b);
+    });
+    $('#entrar').hidden = true;
+    $('#area').hidden = true;
+    $('#escolher').hidden = false;
+  }
+
   function entrar(id, telefone) {
     var erro = $('#entrar-erro');
     erro.hidden = true;
+    id = String(id || '').trim();
+    telefone = String(telefone || '').trim();
+    if (!id && !telefone) { erro.textContent = 'Informe o número do pedido ou o telefone.'; erro.hidden = false; return; }
     if (!API_URL) { erro.textContent = 'O site ainda não está ligado à planilha.'; erro.hidden = false; return; }
     var btn = $('#btn-entrar');
     btn.disabled = true;
@@ -46,7 +65,9 @@
     return api({ acao: 'consultarPedido', id: id, telefone: telefone }).then(function (d) {
       if (!d.ok) {
         erro.textContent = d.erro === 'nao_encontrado'
-          ? 'Não encontramos esse pedido com esse telefone. Confira o número (ex.: FF-0007) e o telefone usado no pedido.'
+          ? (id && telefone ? 'Esse número de pedido não confere com esse telefone.'
+            : id ? 'Não encontramos o pedido ' + id.toUpperCase() + '. Confira o número (ex.: FF-0007).'
+            : 'Não encontramos pedidos com esse telefone. Confira o número com DDD.')
           : 'Não foi possível buscar agora. Tente de novo.';
         erro.hidden = false;
         $('#entrar').hidden = false;
@@ -54,9 +75,11 @@
         esquecer();
         return;
       }
-      acesso = { id: String(d.pedido.ID), telefone: telefone };
+      if (d.lista) { mostrarLista(d.lista, telefone); return; }
+      acesso = { id: String(d.pedido.ID), telefone: d.acesso === 'completo' ? telefone : '' };
       guardar(acesso);
       dados = d;
+      $('#escolher').hidden = true;
       $('#entrar').hidden = true;
       $('#area').hidden = false;
       mostrar();
@@ -143,8 +166,11 @@
     $('#mp-obs').hidden = !p['Observações'];
     $('#mp-obs').textContent = 'Observações: ' + (p['Observações'] || '');
 
+    var leitura = dados.acesso === 'leitura';
     $('#btn-editar').hidden = !dados.edicaoLiberada;
-    $('#mp-bloqueado').hidden = !!dados.edicaoLiberada;
+    $('#mp-bloqueado').hidden = leitura || !!dados.edicaoLiberada;
+    $('#confirmar').hidden = !leitura;
+    $('#conf-erro').hidden = true;
     $('#ver').hidden = false;
     $('#editar').hidden = true;
   }
@@ -218,6 +244,22 @@
   // ---------- início ----------
   mascaraTel($('#in-tel'));
   mascaraTel($('#ed-tel'));
+  mascaraTel($('#conf-tel'));
+  $('#confirmar').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var tel = $('#conf-tel').value.trim(), ce = $('#conf-erro');
+    if (tel.replace(/\D/g, '').length < 10) { ce.textContent = 'Informe o telefone com DDD.'; ce.hidden = false; return; }
+    var btn = $('#btn-confirmar');
+    btn.disabled = true;
+    api({ acao: 'consultarPedido', id: acesso.id, telefone: tel }).then(function (d) {
+      if (!d.ok) { ce.textContent = 'Esse telefone não confere com o pedido.'; ce.hidden = false; return; }
+      acesso = { id: acesso.id, telefone: tel };
+      guardar(acesso);
+      dados = d;
+      mostrar();
+    }).catch(function () { ce.textContent = 'Sem conexão. Tente de novo.'; ce.hidden = false; })
+      .then(function () { btn.disabled = false; });
+  });
   $('#in-id').addEventListener('input', function (e) { e.target.value = e.target.value.toUpperCase(); });
   $('#form-entrar').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -241,6 +283,7 @@
     esquecer();
     acesso = dados = null;
     $('#area').hidden = true;
+    $('#escolher').hidden = true;
     $('#entrar').hidden = false;
     $('#in-id').value = '';
     $('#in-tel').value = '';
@@ -248,12 +291,12 @@
 
   var q = new URLSearchParams(location.search);
   var salvo = lembrado();
-  if (q.get('id') && q.get('tel')) {
-    $('#in-id').value = q.get('id').toUpperCase();
-    $('#in-tel').value = q.get('tel');
+  if (q.get('id') || q.get('tel')) {
+    $('#in-id').value = (q.get('id') || '').toUpperCase();
+    $('#in-tel').value = q.get('tel') || '';
     entrar(q.get('id'), q.get('tel'));
     history.replaceState(null, '', location.pathname);
-  } else if (salvo && salvo.id && salvo.telefone) {
+  } else if (salvo && (salvo.id || salvo.telefone)) {
     $('#in-id').value = salvo.id;
     $('#in-tel').value = salvo.telefone;
     entrar(salvo.id, salvo.telefone);

@@ -56,7 +56,8 @@ A chave PIX exibida após o pedido é configurada no próprio painel.
 
 ## Meu pedido (área do cliente)
 
-`meu-pedido.html`: o cliente entra com o número do pedido e o telefone, vê pago/falta/PIX
+`meu-pedido.html`: o cliente entra com o telefone (vê e altera) ou só com o número do
+pedido (só vê, telefone mascarado; para alterar confirma o telefone). Mostra pago/falta/PIX
 e pode alterar dados e itens (não patrocínio nem pagamentos). No painel, em
 Configurações, dá para bloquear as alterações pelos clientes.
 

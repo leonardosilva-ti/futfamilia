@@ -350,3 +350,21 @@ body.sem-barra { padding-bottom: 40px; }
 .pix-dados { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; font-size: 14px; }
 .pix-dados dt { color: var(--suave); }
 .pix-dados dd { margin: 0; font-weight: 600; }
+.lista-pedidos { display: grid; gap: 8px; }
+.item-pedido { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  background: var(--card-2); color: var(--texto); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; font: inherit; }
+.item-pedido:hover { border-color: var(--ciano); }
+.item-pedido strong { display: block; color: var(--ciano); }
+.item-pedido small { color: var(--suave); font-size: 13px; }
+.confirmar { background: var(--card-2); border: 1px solid var(--linha); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.confirmar p { margin: 0 0 8px; font-size: 14px; }
+.confirmar-linha { display: flex; gap: 8px; }
+.confirmar-linha input { margin: 0; flex: 1; min-width: 0; }
+.erro-txt { color: var(--erro); margin: 8px 0 0; }
+
+/* ---------- logo no topo ---------- */
+.topo-marca { display: flex; align-items: center; gap: 14px; }
+.topo-marca .logo { width: 72px; height: 72px; flex: none; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .45)); }
+.topo-marca h1 { margin-bottom: 0; }
+.topo-marca + .sub { margin-top: 14px; }
+@media (min-width: 600px) { .topo-marca .logo { width: 96px; height: 96px; } }

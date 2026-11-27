@@ -315,25 +315,58 @@ function filtrarPor_(lista, campo, id) {
   return lista.filter(function (x) { return String(x[campo]) === id; });
 }
 
-function consultarPedido_(corpo) {
-  var linha = pedidoDoCliente_(corpo.id, corpo.telefone);
-  if (linha < 0) return { ok: false, erro: 'nao_encontrado' };
-  var id = String(corpo.id).trim().toUpperCase();
+// Esconde o meio do telefone: (11) 98888-7777 -> (11) •••••-7777
+function mascararTelefone_(tel) {
+  var d = soDigitos_(tel);
+  if (d.length < 6) return '•••';
+  return '(' + d.slice(0, 2) + ') •••••-' + d.slice(-4);
+}
+
+function detalhesPedido_(id, acesso) {
   var pedido = filtrarPor_(lerAba_(ABAS.pedidos), 'ID', id)[0];
   var pagamentos = filtrarPor_(lerAba_(ABAS.pagamentos), 'ID Pedido', id);
   var pago = Math.round(pagamentos.reduce(function (s, p) { return s + (Number(p['Valor']) || 0); }, 0) * 100) / 100;
+  var completo = acesso === 'completo';
+  if (!completo) pedido['Telefone'] = mascararTelefone_(pedido['Telefone']);
+  var pix = infoPix_();
   return {
     ok: true,
+    acesso: acesso,
     pedido: pedido,
     itens: filtrarPor_(lerAba_(ABAS.itens), 'ID Pedido', id),
-    patrocinios: filtrarPor_(lerAba_(ABAS.patrocinios), 'ID Pedido', id),
+    patrocinios: filtrarPor_(lerAba_(ABAS.patrocinios), 'ID Pedido', id).map(function (p) {
+      return { ID: p['ID'], Local: p['Local'], Valor: p['Valor'], 'ID Pedido': p['ID Pedido'], Marca: p['Marca'] };
+    }),
     pagamentos: pagamentos.map(function (p) { return { Data: p['Data'], Valor: p['Valor'] }; }),
     pago: pago,
-    pix: chavePix_(),
-    pixBanco: infoPix_().pixBanco,
-    pixNome: infoPix_().pixNome,
-    edicaoLiberada: edicaoCliente_()
+    pix: pix.pix,
+    pixBanco: pix.pixBanco,
+    pixNome: pix.pixNome,
+    edicaoLiberada: completo && edicaoCliente_()
   };
+}
+
+// Aceita número + telefone (acesso completo), só telefone (completo; lista se houver vários)
+// ou só número (somente leitura, telefone mascarado).
+function consultarPedido_(corpo) {
+  var id = String(corpo.id || '').trim().toUpperCase();
+  var tel = soDigitos_(corpo.telefone);
+  if (id && tel) {
+    return pedidoDoCliente_(id, tel) < 0 ? { ok: false, erro: 'nao_encontrado' } : detalhesPedido_(id, 'completo');
+  }
+  if (tel) {
+    if (tel.length < 10) return { ok: false, erro: 'nao_encontrado' };
+    var meus = lerAba_(ABAS.pedidos).filter(function (p) { return soDigitos_(p['Telefone']) === tel; });
+    if (!meus.length) return { ok: false, erro: 'nao_encontrado' };
+    if (meus.length === 1) return detalhesPedido_(String(meus[0]['ID']), 'completo');
+    return { ok: true, lista: meus.map(function (p) {
+      return { ID: p['ID'], Data: p['Data'], 'Responsável': p['Responsável'], Total: p['Total'] };
+    }) };
+  }
+  if (id) {
+    return linhaDoId_(aba_(ABAS.pedidos), id) < 0 ? { ok: false, erro: 'nao_encontrado' } : detalhesPedido_(id, 'leitura');
+  }
+  return { ok: false, erro: 'nao_encontrado' };
 }
 
 function editarMeuPedido_(corpo) {
