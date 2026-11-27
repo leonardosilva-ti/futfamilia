@@ -208,7 +208,7 @@
       responsavel: $('#responsavel').value.trim(),
       telefone: $('#telefone').value.trim(),
       observacoes: $('#observacoes').value.trim(),
-      pessoas: $$('.pessoa').map(lerPessoa),
+      pessoas: $$('.pessoa').map(lerPessoa).filter(function (p) { return !C.pessoaVazia(p); }),
       patrocinios: selecionados.map(function (id) { return { id: id }; }),
       marca: $('#marca').value.trim()
     };

@@ -7,13 +7,17 @@ function criarPlanilha() {
   const abas = {};
   function aba(nome) {
     const dados = [];
+    const MAX = 1000;
     const sheet = {
+      getMaxRows: () => Math.max(MAX, dados.length),
       _dados: dados,
       getName: () => nome,
       getLastRow: () => dados.length,
       getLastColumn: () => dados.reduce((m, l) => Math.max(m, l.length), 0),
       appendRow: (linha) => { dados.push(linha.slice()); return sheet; },
-      getRange: (r, c, nr = 1, nc = 1) => ({
+      getRange: (r, c, nr = 1, nc = 1) => {
+        if (r + nr - 1 > Math.max(MAX, dados.length)) throw new Error('Os limites do intervalo estão fora da página');
+        return {
         getValues: () => Array.from({ length: nr }, (_, i) =>
           Array.from({ length: nc }, (_, j) => ((dados[r - 1 + i] || [])[c - 1 + j] ?? ''))),
         setValues: (vals) => {
@@ -24,7 +28,8 @@ function criarPlanilha() {
         },
         setValue: (v) => { const row = (dados[r - 1] = dados[r - 1] || []); row[c - 1] = v; },
         setFontWeight: () => {}, setBackground: () => {}, setFontColor: () => {}, setNumberFormat: () => {},
-      }),
+      }; },
+      deleteRow: (r) => { dados.splice(r - 1, 1); },
       setFrozenRows: () => {}, autoResizeColumns: () => {},
     };
     return sheet;

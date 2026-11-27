@@ -91,3 +91,12 @@ test('corpo inválido responde erro sem quebrar', () => {
   const r = resposta(ctx.doPost({ postData: { contents: 'não é json' } }));
   assert.equal(r.ok, false);
 });
+
+test('ID do pedido não se repete depois de apagar uma linha', () => {
+  const { ctx, ss } = carregar();
+  ctx.inicializarPlanilha();
+  post(ctx, pedido());
+  post(ctx, pedido());
+  ss._abas['Pedidos'].deleteRow(2); // apaga FF-0001
+  assert.equal(post(ctx, pedido()).id, 'FF-0003');
+});

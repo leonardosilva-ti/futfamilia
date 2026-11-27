@@ -39,7 +39,7 @@ function inicializarPlanilha() {
     sh.getRange(1, 1, 1, def.colunas.length).setFontWeight('bold');
     sh.setFrozenRows(1);
     def.texto.forEach(function (c) {
-      sh.getRange(1, def.colunas.indexOf(c) + 1, 5000, 1).setNumberFormat('@');
+      sh.getRange(1, def.colunas.indexOf(c) + 1, sh.getMaxRows(), 1).setNumberFormat('@');
     });
   });
 
@@ -100,7 +100,7 @@ function registrarPedido_(pedido) {
 
     var calc = Catalogo.calcularPedido(pedido);
     var sPed = ss.getSheetByName(ABAS.pedidos.nome);
-    var id = 'FF-' + ('000' + sPed.getLastRow()).slice(-4);
+    var id = proximoId_(sPed);
     var agora = new Date();
     var resp = String(pedido.responsavel).trim();
     var tel = String(pedido.telefone).trim();
@@ -148,6 +148,17 @@ function lerAba_(def) {
     def.colunas.forEach(function (c, i) { o[c] = l[i]; });
     return o;
   });
+}
+
+function proximoId_(sPed) {
+  var n = sPed.getLastRow() - 1, maior = 0;
+  if (n > 0) {
+    sPed.getRange(2, 1, n, 1).getValues().forEach(function (l) {
+      var m = /^FF-(\d+)$/.exec(String(l[0]));
+      if (m) maior = Math.max(maior, parseInt(m[1], 10));
+    });
+  }
+  return 'FF-' + ('000' + (maior + 1)).slice(-4);
 }
 
 function idsPatrocinios_(sp) {

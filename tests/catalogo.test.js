@@ -78,3 +78,9 @@ test('Catalogo.gs é cópia idêntica de catalogo.js', () => {
   assert.equal(fs.readFileSync(path.join(raiz, 'apps-script/Catalogo.gs'), 'utf8'),
     fs.readFileSync(path.join(raiz, 'catalogo.js'), 'utf8'));
 });
+
+test('pessoaVazia identifica cartão sem nome e sem produto', () => {
+  assert.equal(C.pessoaVazia(pessoa({ nome: '', numero: '' })), true);
+  assert.equal(C.pessoaVazia(pessoa({ nome: 'ANA' })), false);
+  assert.equal(C.pessoaVazia(pessoa({ nome: '', novo: { opcao: 'camiseta', tamanho: 'M' } })), false);
+});

@@ -122,6 +122,11 @@ var Catalogo = (function () {
     return { linhas: linhas, patrocinios: patros, total: total, parcela1: ps[0], parcela2: ps[1] };
   }
 
+  function pessoaVazia(p) {
+    return !texto(p.nome) && !texto(p.numero) &&
+      !(p.novo && p.novo.opcao) && !(p.antigo && p.antigo.opcao) && !(p.agasalho && p.agasalho.opcao);
+  }
+
   function texto(v) { return String(v == null ? '' : v).trim(); }
 
   function validarPedido(pedido) {
@@ -179,7 +184,7 @@ var Catalogo = (function () {
     MODELOS: MODELOS, PRODUTOS: PRODUTOS, NOMES_OPCOES: NOMES_OPCOES, TAMANHOS: TAMANHOS, OBS: OBS,
     PATROCINIOS: PATROCINIOS, PARCELAS: PARCELAS, ADICIONAL_TAMANHO: ADICIONAL_TAMANHO,
     nomesTamanhos: nomesTamanhos, parcelas: parcelas, patrocinioPorId: patrocinioPorId,
-    calcularItem: calcularItem, calcularPedido: calcularPedido, validarPedido: validarPedido, moeda: moeda
+    pessoaVazia: pessoaVazia, calcularItem: calcularItem, calcularPedido: calcularPedido, validarPedido: validarPedido, moeda: moeda
   };
 })();
 
