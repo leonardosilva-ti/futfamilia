@@ -196,3 +196,69 @@ test('editarPedido libera e reserva patrocínios sem tomar espaço de outro pedi
   reservados = resposta(ctx.doGet({ parameter: { acao: 'patrocinios' } })).reservados;
   assert.deepEqual(reservados, ['p3']);
 });
+
+test('consultarPedido exige número e telefone corretos e devolve o pedido com pago e PIX', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido({ patrocinios: [{ id: 'p1' }], marca: 'Padaria' })); // FF-0001, tel (11) 98888-7777, total 545
+  post(ctx, { acao: 'salvarPix', senha, pix: 'chave@pix' });
+  post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 45, obs: 'pix' });
+  assert.equal(post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11900000000' }).erro, 'nao_encontrado');
+  assert.equal(post(ctx, { acao: 'consultarPedido', id: 'FF-0009', telefone: '11988887777' }).erro, 'nao_encontrado');
+  const r = post(ctx, { acao: 'consultarPedido', id: ' ff-0001 ', telefone: '11 98888 7777' });
+  assert.equal(r.ok, true);
+  assert.equal(r.pedido.ID, 'FF-0001');
+  assert.equal(r.pedido.Total, 545);
+  assert.equal(r.itens.length, 3);
+  assert.deepEqual(r.patrocinios.map((p) => [p.ID, p.Marca]), [['p1', 'Padaria']]);
+  assert.equal(r.pago, 45);
+  assert.equal(r.pagamentos.length, 1);
+  assert.equal(r.pix, 'chave@pix');
+  assert.equal(r.edicaoLiberada, true);
+});
+
+test('editarMeuPedido altera itens e dados, mantém patrocínio e pagamentos', () => {
+  const { ctx, props, ss } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido({ patrocinios: [{ id: 'p1' }], marca: 'Padaria' }));
+  post(ctx, { acao: 'registrarPagamento', senha, pedido: 'FF-0001', valor: 45 });
+  const novo = { responsavel: 'Maria S.', telefone: '(11) 98888-7777', observacoes: '',
+    pessoas: [{ nome: 'ana', numero: '', modelo: 'Infantil', qtd: 1, novo: { opcao: 'camiseta', tamanho: '8 anos' } }],
+    patrocinios: [], marca: '' }; // tentativa de tirar o patrocínio deve ser ignorada
+  assert.equal(post(ctx, { acao: 'editarMeuPedido', id: 'FF-0001', telefone: '0000000000', pedido: novo }).erro, 'nao_encontrado');
+  const r = post(ctx, { acao: 'editarMeuPedido', id: 'FF-0001', telefone: '11988887777', pedido: novo });
+  assert.deepEqual([r.ok, r.total], [true, 247]); // 47 + patrocínio p1 200
+  assert.equal(ss._abas['Pedidos']._dados[1][2], 'Maria S.');
+  assert.deepEqual(resposta(ctx.doGet({ parameter: { acao: 'patrocinios' } })).reservados, ['p1']);
+  assert.equal(ss._abas['Pagamentos']._dados.length, 2);
+});
+
+test('admin pode bloquear a edição pelos clientes', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido());
+  assert.equal(post(ctx, { acao: 'admin', senha }).config.edicaoCliente, true);
+  assert.equal(post(ctx, { acao: 'salvarConfig', senha: 'x', edicaoCliente: false }).erro, 'senha');
+  assert.equal(post(ctx, { acao: 'salvarConfig', senha, edicaoCliente: false }).ok, true);
+  assert.equal(post(ctx, { acao: 'admin', senha }).config.edicaoCliente, false);
+  assert.equal(post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11988887777' }).edicaoLiberada, false);
+  const r = post(ctx, { acao: 'editarMeuPedido', id: 'FF-0001', telefone: '11988887777', pedido: pedido() });
+  assert.equal(r.erro, 'edicao_bloqueada');
+});
+
+test('PIX guarda instituição e nome do recebedor e devolve nas telas do cliente', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  const r = post(ctx, { acao: 'salvarPix', senha, pix: 'chave@pix', banco: ' Nubank ', nome: ' Leonardo S. ' });
+  assert.deepEqual([r.ok, r.pix, r.banco, r.nome], [true, 'chave@pix', 'Nubank', 'Leonardo S.']);
+  const cfg = post(ctx, { acao: 'admin', senha }).config;
+  assert.deepEqual([cfg.pix, cfg.pixBanco, cfg.pixNome], ['chave@pix', 'Nubank', 'Leonardo S.']);
+  const ped = post(ctx, pedido());
+  assert.deepEqual([ped.pix, ped.pixBanco, ped.pixNome], ['chave@pix', 'Nubank', 'Leonardo S.']);
+  const meu = post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11988887777' });
+  assert.deepEqual([meu.pix, meu.pixBanco, meu.pixNome], ['chave@pix', 'Nubank', 'Leonardo S.']);
+});

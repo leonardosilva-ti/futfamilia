@@ -68,12 +68,6 @@
     .ed-fechar { background: none; border: 0; color: var(--suave); font-size: 28px; cursor: pointer; }
     .ed-corpo { padding: 14px 16px; overflow: auto; display: grid; gap: 12px; }
     .ed-corpo h4 { margin: 6px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
-    .ed-item { background: var(--card-2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px; display: grid; gap: 8px; grid-template-columns: repeat(6, 1fr); align-items: end; }
-    .ed-item label { font-size: 12px; }
-    .ed-item select, .ed-item input { margin-top: 4px; padding: 9px 10px; font-size: 15px; }
-    .ed-item .c2 { grid-column: span 2; } .ed-item .c3 { grid-column: span 3; } .ed-item .c1 { grid-column: span 1; }
-    .ed-item .ed-rem { grid-column: span 6; justify-self: end; background: none; border: 0; color: var(--erro); cursor: pointer; font: inherit; font-size: 13px; }
-    @media (max-width: 560px) { .ed-item { grid-template-columns: repeat(2, 1fr); } .ed-item .c2, .ed-item .c3 { grid-column: span 2; } .ed-item .c1 { grid-column: span 1; } .ed-item .ed-rem { grid-column: span 2; } }
     .ed-patros { display: flex; flex-wrap: wrap; gap: 8px; }
     .ed-patros label { display: inline-flex; align-items: center; gap: 6px; background: var(--card-2); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
     .ed-patros input { width: auto; margin: 0; }
@@ -105,6 +99,14 @@
     .atalhos button { background: var(--bg); color: var(--texto); border: 1px solid var(--linha); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
     .msg-pag { margin: 8px 0 0; font-size: 13px; color: var(--suave); }
     #login form { display: grid; gap: 12px; max-width: 360px; }
+    .painel-topo .btn { width: auto; }
+    .pix-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+    .pix-form .pf-chave { grid-column: 1 / -1; }
+    .pix-form .btn { width: auto; }
+    @media (max-width: 560px) { .pix-form { grid-template-columns: 1fr; } .pix-form .btn { width: 100%; } }
+    .interruptor { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; color: var(--texto); font-size: 15px; }
+    .interruptor input { width: 22px; height: 22px; margin: 2px 0 0; padding: 0; flex: none; accent-color: var(--ciano); }
+    .interruptor small { display: block; color: var(--suave); font-size: 13px; margin-top: 2px; font-weight: 400; }
   </style>
 </head>
 <body>
@@ -143,10 +145,18 @@
         <div><small>A receber</small><b id="c-falta">R$ 0</b></div>
       </div>
       <section class="bloco">
-        <h2>Chave PIX</h2>
-        <p class="dica">Aparece para quem faz o pedido, na tela de pedido recebido.</p>
+        <h2>Configurações</h2>
+        <label class="interruptor">
+          <input type="checkbox" id="edicao-cliente">
+          <span><b>Permitir que clientes editem pedidos</b><small>Em "Meu pedido", com número e telefone. Desligue quando fechar o pedido com a fábrica.</small></span>
+        </label>
+        <p id="config-status" class="dica" hidden></p>
+        <h4 style="margin:16px 0 4px">Chave PIX</h4>
+        <p class="dica">Aparece na tela de pedido recebido e em "Meu pedido".</p>
         <form id="form-pix" class="pix-form">
-          <input id="pix" placeholder="CPF, e-mail, telefone ou chave aleatória" maxlength="200">
+          <label class="pf-chave">Chave PIX <input id="pix" placeholder="CPF, e-mail, telefone ou chave aleatória" maxlength="200"></label>
+          <label>Instituição <input id="pix-banco" placeholder="Ex.: Nubank, Itaú, Caixa" maxlength="100"></label>
+          <label>Nome do recebedor <input id="pix-nome" placeholder="Como aparece no app do banco" maxlength="100"></label>
           <button type="submit" class="btn" id="salvar-pix">Salvar</button>
         </form>
         <p id="pix-status" class="dica" hidden></p>
@@ -201,6 +211,7 @@
   <script src="config.js"></script>
   <script src="catalogo.js"></script>
   <script src="tabelas.js"></script>
+  <script src="editor-itens.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

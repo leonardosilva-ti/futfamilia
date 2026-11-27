@@ -54,6 +54,12 @@ O painel mostra quanto foi pago, quanto falta e a situação (Pendente, Parcial,
 1ª parcela paga, Quitado). Os lançamentos ficam na aba **Pagamentos** da planilha.
 A chave PIX exibida após o pedido é configurada no próprio painel.
 
+## Meu pedido (área do cliente)
+
+`meu-pedido.html`: o cliente entra com o número do pedido e o telefone, vê pago/falta/PIX
+e pode alterar dados e itens (não patrocínio nem pagamentos). No painel, em
+Configurações, dá para bloquear as alterações pelos clientes.
+
 ## Mudar preços, tamanhos ou patrocínios
 
 1. Edite `catalogo.js`.

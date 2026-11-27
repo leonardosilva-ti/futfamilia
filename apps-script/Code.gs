@@ -83,8 +83,11 @@ function doPost(e) {
   try {
     if (corpo.acao === 'pedido') return json_(registrarPedido_(corpo));
     if (corpo.acao === 'admin') return json_(painel_(corpo.senha));
-    if (corpo.acao === 'salvarPix') return json_(salvarPix_(corpo.senha, corpo.pix));
+    if (corpo.acao === 'salvarPix') return json_(salvarPix_(corpo));
     if (corpo.acao === 'editarPedido') return json_(editarPedido_(corpo));
+    if (corpo.acao === 'consultarPedido') return json_(consultarPedido_(corpo));
+    if (corpo.acao === 'editarMeuPedido') return json_(editarMeuPedido_(corpo));
+    if (corpo.acao === 'salvarConfig') return json_(salvarConfig_(corpo));
     if (corpo.acao === 'registrarPagamento') return json_(registrarPagamento_(corpo));
     if (corpo.acao === 'removerPagamento') return json_(removerPagamento_(corpo.senha, corpo.id));
     return json_({ ok: false, erro: 'acao_desconhecida' });
@@ -128,7 +131,9 @@ function registrarPedido_(pedido) {
         sp.getRange(linha, COL_PATRO_PEDIDO, 1, 5).setValues([[id, resp, tel, marca, agora]]);
       });
     }
-    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2, pix: chavePix_() };
+    var pix = infoPix_();
+    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2,
+      pix: pix.pix, pixBanco: pix.pixBanco, pixNome: pix.pixNome };
   } finally {
     lock.releaseLock();
   }
@@ -151,15 +156,31 @@ function painel_(senha) {
     itens: lerAba_(ABAS.itens),
     patrocinios: lerAba_(ABAS.patrocinios),
     pagamentos: lerAba_(ABAS.pagamentos),
-    config: { pix: chavePix_() }
+    config: config_()
   };
 }
 
-function salvarPix_(senha, pix) {
-  if (!senhaOk_(senha)) return { ok: false, erro: 'senha' };
-  var chave = String(pix == null ? '' : pix).trim().slice(0, 200);
-  PropertiesService.getScriptProperties().setProperty('CHAVE_PIX', chave);
-  return { ok: true, pix: chave };
+function limpo_(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
+
+// Dados do PIX para as telas: { pix, pixBanco, pixNome }
+function infoPix_() {
+  var props = PropertiesService.getScriptProperties();
+  return { pix: chavePix_(), pixBanco: props.getProperty('PIX_BANCO') || '', pixNome: props.getProperty('PIX_NOME') || '' };
+}
+
+function salvarPix_(corpo) {
+  if (!senhaOk_(corpo.senha)) return { ok: false, erro: 'senha' };
+  var props = PropertiesService.getScriptProperties();
+  var chave = limpo_(corpo.pix, 200), banco = limpo_(corpo.banco, 100), nome = limpo_(corpo.nome, 100);
+  props.setProperty('CHAVE_PIX', chave);
+  props.setProperty('PIX_BANCO', banco);
+  props.setProperty('PIX_NOME', nome);
+  return { ok: true, pix: chave, banco: banco, nome: nome };
+}
+
+function config_() {
+  var i = infoPix_();
+  return { pix: i.pix, pixBanco: i.pixBanco, pixNome: i.pixNome, edicaoCliente: edicaoCliente_() };
 }
 
 function lerAba_(def) {
@@ -211,60 +232,130 @@ function linhaItem_(id, data, resp, tel, l) {
     l.produto, l.opcao, l.tamanho, l.tamCalcao, l.qtd, l.unit, l.total];
 }
 
-function editarPedido_(corpo) {
-  if (!senhaOk_(corpo.senha)) return { ok: false, erro: 'senha' };
-  var pedido = corpo.pedido || {};
-  var id = String(corpo.id || '').trim();
-  var mensagens = Catalogo.validarPedido(pedido);
+function comLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try {
-    var sPed = aba_(ABAS.pedidos);
-    var linha = linhaDoId_(sPed, id);
-    if (linha < 0) return { ok: false, erro: 'pedido_inexistente' };
-    if (mensagens.length) return { ok: false, erro: 'validacao', mensagens: mensagens };
+  try { return fn(); } finally { lock.releaseLock(); }
+}
 
-    var sp = aba_(ABAS.patrocinios);
-    var nP = sp.getLastRow() - 1;
-    var patros = nP > 0 ? sp.getRange(2, 1, nP, COL_PATRO_PEDIDO).getValues() : [];
-    var novos = (pedido.patrocinios || []).map(function (x) { return x.id; });
-    var conflito = patros.filter(function (l) {
-      var dono = String(l[COL_PATRO_PEDIDO - 1]).trim();
-      return novos.indexOf(String(l[0])) >= 0 && dono !== '' && dono !== id;
-    }).map(function (l) { return String(l[0]); });
-    if (conflito.length) return { ok: false, erro: 'patrocinio_indisponivel', ids: conflito };
+function editarPedido_(corpo) {
+  if (!senhaOk_(corpo.senha)) return { ok: false, erro: 'senha' };
+  var id = String(corpo.id || '').trim();
+  return comLock_(function () {
+    if (linhaDoId_(aba_(ABAS.pedidos), id) < 0) return { ok: false, erro: 'pedido_inexistente' };
+    return aplicarEdicao_(id, corpo.pedido || {});
+  });
+}
 
-    var calc = Catalogo.calcularPedido(pedido);
-    var data = sPed.getRange(linha, 2, 1, 1).getValues()[0][0];
-    var resp = String(pedido.responsavel).trim();
-    var tel = String(pedido.telefone).trim();
-    sPed.getRange(linha, 3, 1, 6).setValues([[resp, tel, calc.total, calc.parcela1, calc.parcela2,
-      String(pedido.observacoes || '').trim()]]);
+// Substitui dados, itens e patrocínios do pedido. Chamar com o lock já obtido.
+function aplicarEdicao_(id, pedido) {
+  var mensagens = Catalogo.validarPedido(pedido);
+  var sPed = aba_(ABAS.pedidos);
+  var linha = linhaDoId_(sPed, id);
+  if (mensagens.length) return { ok: false, erro: 'validacao', mensagens: mensagens };
 
-    var sIt = aba_(ABAS.itens);
-    var nI = sIt.getLastRow() - 1;
-    if (nI > 0) {
-      var ids = sIt.getRange(2, 1, nI, 1).getValues();
-      for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) sIt.deleteRow(i + 2);
-    }
-    calc.linhas.forEach(function (l) { sIt.appendRow(linhaItem_(id, data, resp, tel, l)); });
+  var sp = aba_(ABAS.patrocinios);
+  var nP = sp.getLastRow() - 1;
+  var patros = nP > 0 ? sp.getRange(2, 1, nP, COL_PATRO_PEDIDO).getValues() : [];
+  var novos = (pedido.patrocinios || []).map(function (x) { return x.id; });
+  var conflito = patros.filter(function (l) {
+    var dono = String(l[COL_PATRO_PEDIDO - 1]).trim();
+    return novos.indexOf(String(l[0])) >= 0 && dono !== '' && dono !== id;
+  }).map(function (l) { return String(l[0]); });
+  if (conflito.length) return { ok: false, erro: 'patrocinio_indisponivel', ids: conflito };
 
-    var marca = String(pedido.marca || '').trim();
-    var agora = new Date();
-    patros.forEach(function (l, i) {
-      var pid = String(l[0]), dono = String(l[COL_PATRO_PEDIDO - 1]).trim();
-      var range = sp.getRange(i + 2, COL_PATRO_PEDIDO, 1, 5);
-      if (novos.indexOf(pid) >= 0) {
-        var dataReserva = dono === id ? sp.getRange(i + 2, COL_PATRO_PEDIDO + 4, 1, 1).getValues()[0][0] : agora;
-        range.setValues([[id, resp, tel, marca, dataReserva]]);
-      } else if (dono === id) {
-        range.setValues([['', '', '', '', '']]);
-      }
-    });
-    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2 };
-  } finally {
-    lock.releaseLock();
+  var calc = Catalogo.calcularPedido(pedido);
+  var data = sPed.getRange(linha, 2, 1, 1).getValues()[0][0];
+  var resp = String(pedido.responsavel).trim();
+  var tel = String(pedido.telefone).trim();
+  sPed.getRange(linha, 3, 1, 6).setValues([[resp, tel, calc.total, calc.parcela1, calc.parcela2,
+    String(pedido.observacoes || '').trim()]]);
+
+  var sIt = aba_(ABAS.itens);
+  var nI = sIt.getLastRow() - 1;
+  if (nI > 0) {
+    var ids = sIt.getRange(2, 1, nI, 1).getValues();
+    for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) sIt.deleteRow(i + 2);
   }
+  calc.linhas.forEach(function (l) { sIt.appendRow(linhaItem_(id, data, resp, tel, l)); });
+
+  var marca = String(pedido.marca || '').trim();
+  var agora = new Date();
+  patros.forEach(function (l, i) {
+    var pid = String(l[0]), dono = String(l[COL_PATRO_PEDIDO - 1]).trim();
+    var range = sp.getRange(i + 2, COL_PATRO_PEDIDO, 1, 5);
+    if (novos.indexOf(pid) >= 0) {
+      var dataReserva = dono === id ? sp.getRange(i + 2, COL_PATRO_PEDIDO + 4, 1, 1).getValues()[0][0] : agora;
+      range.setValues([[id, resp, tel, marca, dataReserva]]);
+    } else if (dono === id) {
+      range.setValues([['', '', '', '', '']]);
+    }
+  });
+  return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2 };
+}
+
+// ---------- área do cliente ----------
+function soDigitos_(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+
+function edicaoCliente_() {
+  return PropertiesService.getScriptProperties().getProperty('EDICAO_CLIENTE') !== 'nao';
+}
+
+// Linha do pedido se número e telefone conferem; -1 caso contrário.
+function pedidoDoCliente_(id, telefone) {
+  var sPed = aba_(ABAS.pedidos);
+  var linha = linhaDoId_(sPed, String(id || '').trim().toUpperCase());
+  if (linha < 0) return -1;
+  var tel = sPed.getRange(linha, 4, 1, 1).getValues()[0][0];
+  var dado = soDigitos_(telefone);
+  return dado.length >= 10 && soDigitos_(tel) === dado ? linha : -1;
+}
+
+function filtrarPor_(lista, campo, id) {
+  return lista.filter(function (x) { return String(x[campo]) === id; });
+}
+
+function consultarPedido_(corpo) {
+  var linha = pedidoDoCliente_(corpo.id, corpo.telefone);
+  if (linha < 0) return { ok: false, erro: 'nao_encontrado' };
+  var id = String(corpo.id).trim().toUpperCase();
+  var pedido = filtrarPor_(lerAba_(ABAS.pedidos), 'ID', id)[0];
+  var pagamentos = filtrarPor_(lerAba_(ABAS.pagamentos), 'ID Pedido', id);
+  var pago = Math.round(pagamentos.reduce(function (s, p) { return s + (Number(p['Valor']) || 0); }, 0) * 100) / 100;
+  return {
+    ok: true,
+    pedido: pedido,
+    itens: filtrarPor_(lerAba_(ABAS.itens), 'ID Pedido', id),
+    patrocinios: filtrarPor_(lerAba_(ABAS.patrocinios), 'ID Pedido', id),
+    pagamentos: pagamentos.map(function (p) { return { Data: p['Data'], Valor: p['Valor'] }; }),
+    pago: pago,
+    pix: chavePix_(),
+    pixBanco: infoPix_().pixBanco,
+    pixNome: infoPix_().pixNome,
+    edicaoLiberada: edicaoCliente_()
+  };
+}
+
+function editarMeuPedido_(corpo) {
+  return comLock_(function () {
+    if (pedidoDoCliente_(corpo.id, corpo.telefone) < 0) return { ok: false, erro: 'nao_encontrado' };
+    if (!edicaoCliente_()) return { ok: false, erro: 'edicao_bloqueada' };
+    var id = String(corpo.id).trim().toUpperCase();
+    var pedido = corpo.pedido || {};
+    // O cliente não altera patrocínio: mantém os espaços e a marca atuais.
+    var meus = filtrarPor_(lerAba_(ABAS.patrocinios), 'ID Pedido', id);
+    pedido.patrocinios = meus.map(function (p) { return { id: String(p['ID']) }; });
+    pedido.marca = meus.length ? String(meus[0]['Marca'] || '') : '';
+    return aplicarEdicao_(id, pedido);
+  });
+}
+
+function salvarConfig_(corpo) {
+  if (!senhaOk_(corpo.senha)) return { ok: false, erro: 'senha' };
+  if (typeof corpo.edicaoCliente === 'boolean') {
+    PropertiesService.getScriptProperties().setProperty('EDICAO_CLIENTE', corpo.edicaoCliente ? 'sim' : 'nao');
+  }
+  return { ok: true, config: config_() };
 }
 
 function registrarPagamento_(corpo) {

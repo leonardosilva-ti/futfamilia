@@ -416,6 +416,16 @@
     }
   }
 
+  function preencherDadosPix(dl, banco, nome) {
+    dl.innerHTML = '';
+    [['Instituição', banco], ['Nome', nome]].forEach(function (par) {
+      if (!String(par[1] || '').trim()) return;
+      dl.appendChild(el('dt', { text: par[0] }));
+      dl.appendChild(el('dd', { text: String(par[1]).trim() }));
+    });
+    dl.hidden = !dl.children.length;
+  }
+
   function sucesso(d, pedido) {
     $('#ok-id').textContent = d.id;
     $('#ok-pix-p1').textContent = C.moeda(d.parcela1);
@@ -424,9 +434,11 @@
     $('#ok-pix').hidden = !pix;
     $('#ok-sem-pix').hidden = !!pix;
     $('#ok-pix-chave').textContent = pix;
+    preencherDadosPix($('#ok-pix-dados'), d.pixBanco, d.pixNome);
     $('#ok-copiar').onclick = function () { copiar(pix, $('#ok-copiar')); };
     var msg = 'Olá! Fiz o pedido ' + d.id + ' de uniformes do FutFamília em nome de ' + pedido.responsavel +
       '. Total ' + C.moeda(d.total) + ' (' + C.moeda(d.parcela1) + ' até 15/12 e ' + C.moeda(d.parcela2) + ' até 15/01).';
+    $('#ok-meu').href = 'meu-pedido.html?id=' + encodeURIComponent(d.id) + '&tel=' + encodeURIComponent(pedido.telefone.replace(/\D/g, ''));
     var w = linkWhats(msg);
     $('#ok-whats').hidden = !w;
     if (w) $('#ok-whats').href = w;

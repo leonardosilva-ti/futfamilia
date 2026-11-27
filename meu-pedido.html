@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>FutFamília · Meu pedido</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="sem-barra">
+  <header class="topo">
+    <div class="wrap">
+      <p class="marca-time">FutFamília</p>
+      <h1>Meu pedido</h1>
+      <p class="sub">Veja seu pedido, quanto já foi pago e a chave PIX. Você também pode alterar tamanhos, nomes e itens.</p>
+      <a class="link-voltar" href="./">← Fazer um novo pedido</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="entrar" class="bloco">
+      <h2>Encontrar meu pedido</h2>
+      <form id="form-entrar" class="grade-2">
+        <label>Número do pedido <input id="in-id" placeholder="FF-0001" autocapitalize="characters" required></label>
+        <label>Telefone usado no pedido <input id="in-tel" type="tel" inputmode="tel" placeholder="(00) 00000-0000" required></label>
+        <button type="submit" class="btn" id="btn-entrar">Ver meu pedido</button>
+      </form>
+      <p id="entrar-erro" class="erros" hidden></p>
+      <p class="dica" style="margin:12px 0 0">O número do pedido aparece na tela de confirmação (ex.: FF-0007).</p>
+    </section>
+
+    <div id="area" hidden>
+      <section class="bloco">
+        <div class="mp-topo">
+          <h2 style="margin:0">Pedido <span id="mp-id" class="destaque"></span></h2>
+          <span id="mp-sit" class="selo"></span>
+        </div>
+        <p id="mp-quem" class="dica" style="margin:6px 0 0"></p>
+        <div class="valores">
+          <div><small>Total</small><b id="mp-total"></b></div>
+          <div><small>Já pago</small><b id="mp-pago"></b></div>
+          <div><small>Falta pagar</small><b id="mp-falta"></b></div>
+        </div>
+        <div class="barra-progresso"><i id="mp-barra"></i></div>
+        <p class="dica" id="mp-parcelas" style="margin:10px 0 0"></p>
+        <ul id="mp-pagamentos" class="linhas-resumo"></ul>
+      </section>
+
+      <section class="bloco pix-bloco">
+        <div class="pix">
+          <h3>Pagamento via PIX</h3>
+          <div id="mp-pix" hidden>
+            <small>Chave PIX</small>
+            <div class="pix-linha">
+              <code id="mp-pix-chave"></code>
+              <button type="button" id="mp-copiar" class="btn-sec">Copiar</button>
+            </div>
+            <dl id="mp-pix-dados" class="pix-dados" hidden></dl>
+          </div>
+          <p id="mp-sem-pix" class="dica" hidden>A chave PIX será enviada pelo WhatsApp.</p>
+          <p class="dica">Depois de pagar, mande o comprovante pelo WhatsApp.</p>
+        </div>
+        <a id="mp-whats" class="btn-whats" target="_blank" rel="noopener">Falar no WhatsApp</a>
+      </section>
+
+      <section class="bloco" id="ver">
+        <div class="mp-topo">
+          <h2 style="margin:0">Itens</h2>
+          <button type="button" id="btn-editar" class="btn-sec btn-pequeno">Editar pedido</button>
+        </div>
+        <p id="mp-bloqueado" class="aviso" hidden>As alterações pelo site foram encerradas. Para mudar algo, fale no WhatsApp.</p>
+        <ul id="mp-itens" class="carrinho"></ul>
+        <p id="mp-obs" class="dica" hidden></p>
+      </section>
+
+      <section class="bloco" id="editar" hidden>
+        <h2>Editar pedido</h2>
+        <div class="grade-2">
+          <label>Seu nome <input id="ed-resp"></label>
+          <label>Telefone / WhatsApp <input id="ed-tel" type="tel" inputmode="tel"></label>
+        </div>
+        <label style="margin-top:12px">Observações <textarea id="ed-obs" rows="2"></textarea></label>
+        <h4 class="sub-titulo">Itens</h4>
+        <div id="ed-itens" class="ed-lista"></div>
+        <button type="button" id="ed-add" class="btn-sec">+ Adicionar item</button>
+        <p id="ed-patro" class="dica" hidden></p>
+        <div id="ed-erros" class="erros" hidden></div>
+        <div class="ed-rodape-mp">
+          <span>Novo total <b id="ed-total">R$ 0,00</b></span>
+          <button type="button" id="ed-cancelar" class="btn-sec btn-pequeno">Cancelar</button>
+          <button type="button" id="ed-salvar" class="btn btn-pequeno">Salvar alterações</button>
+        </div>
+      </section>
+
+      <p style="text-align:center"><button type="button" id="sair" class="link-sair">Sair / ver outro pedido</button></p>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="tabelas.js"></script>
+  <script src="editor-itens.js"></script>
+  <script src="meu-pedido.js"></script>
+</body>
+</html>
