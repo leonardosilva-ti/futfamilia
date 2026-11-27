@@ -10,11 +10,11 @@
   var MINIMO = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
 
   var LOJA = [
-    { chave: 'novo', titulo: 'Uniforme novo', foto: 'img/kit-novo.jpg', desc: 'Camiseta, calção e meião.', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.',
+    { chave: 'novo', titulo: 'Uniforme novo', foto: 'img/kit-novo.jpg', desc: 'Camiseta, calção e meião.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.',
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
-    { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Camiseta, calção e meião. Mesmas medidas do novo.',
+    { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Camiseta, calção e meião. Mesmas medidas do novo.', avisoRotulo: 'Escudo novo: ', aviso: 'o emblema será trocado do Sem Querer F.C. para o Fut Família F.C.',
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
-    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
+    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
       opcoes: [['kit', 'Kit (jaqueta + calça)'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
   ];
 
@@ -58,7 +58,7 @@
         el('div', { class: 'produto-info' }, [
           el('h3', { text: prod.titulo }),
           el('p', { class: 'dica', text: prod.desc }),
-          prod.aviso ? el('p', { class: 'aviso-ilustrativa' }, [el('b', { text: 'Imagem ilustrativa: ' }), document.createTextNode(prod.aviso)]) : null,
+          prod.aviso ? el('p', { class: 'aviso-ilustrativa' }, [el('b', { text: prod.avisoRotulo }), document.createTextNode(prod.aviso)]) : null,
           prod.minimo ? el('div', { class: 'aviso-minimo', id: 'agasalho-minimo' }) : null,
           el('div', { class: 'opcoes-loja' }, botoes)
         ])
@@ -299,20 +299,25 @@
     return carrinho.reduce(function (s, p) { return s + (p.agasalho ? (parseInt(p.qtd, 10) || 0) : 0); }, 0);
   }
 
+  // Aviso do mínimo de agasalhos. Some quando o mínimo já foi atingido pelos pedidos
+  // salvos; volta se o total cair abaixo do mínimo (pedido removido ou editado).
   function atualizarMinimo() {
     var box = $('#agasalho-minimo');
     if (!box) return;
+    var conhecido = typeof agasalhosPedidos === 'number';
+    box.hidden = conhecido && agasalhosPedidos >= MINIMO;
+    if (box.hidden) return;
     var meu = agasalhosNoCarrinho();
     box.innerHTML = '';
     box.className = 'aviso-minimo';
-    var regra = 'O agasalho só será produzido se tivermos no mínimo ' + MINIMO + ' agasalhos no total, somando os pedidos de todo mundo (você não precisa pedir ' + MINIMO + ').';
-    box.appendChild(el('p', { text: regra }));
-    if (agasalhosPedidos === null) return;
+    box.appendChild(el('p', { text: 'O agasalho só será produzido se tivermos no mínimo ' + MINIMO +
+      ' agasalhos no total, somando os pedidos de todo mundo (você não precisa pedir ' + MINIMO + ').' }));
+    if (!conhecido) return;
     var com = agasalhosPedidos + meu, falta = Math.max(0, MINIMO - com);
     var status;
     if (falta === 0) {
       box.className = 'aviso-minimo ok';
-      status = '✓ Mínimo atingido: ' + com + ' agasalho' + (com > 1 ? 's' : '') + (meu ? ', contando o seu pedido.' : ' pedidos.');
+      status = '✓ Com o seu pedido, o mínimo de ' + MINIMO + ' agasalhos será atingido!';
     } else {
       status = 'Já temos ' + agasalhosPedidos + ' de ' + MINIMO + '. ' +
         (meu ? 'Contando o seu, faltam ' : 'Faltam ') + falta + ' para atingir o mínimo.';
