@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FutFamília · Pedido de uniformes</title>
-  <meta name="description" content="Faça o pedido dos uniformes e agasalhos do FutFamília.">
+  <meta name="description" content="Faça o pedido dos uniformes e agasalhos do FutFamília e reserve um espaço de patrocínio.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,99 +15,93 @@
     <div class="wrap">
       <p class="marca-time">FutFamília</p>
       <h1>Pedido de uniformes</h1>
-      <p class="sub">Preencha em 3 passos. O pagamento é em 2 vezes: <b>15/12</b> e <b>15/01</b>.</p>
+      <p class="sub">Monte o pedido para você e para quem mais quiser. O pagamento é dividido em duas vezes: <strong>metade em 15/12</strong> e <strong>metade em 15/01</strong>.</p>
     </div>
   </header>
 
   <main id="formulario" class="wrap">
-    <div id="aviso-api" class="aviso" hidden>O site ainda não está ligado à planilha (config.js).</div>
+    <div id="aviso-api" class="aviso" hidden>O endereço da API ainda não foi configurado em <code>config.js</code>. Dá para ver o formulário, mas não dá para enviar.</div>
 
-    <section class="passo">
-      <h2><span class="num">1</span>Seus dados</h2>
-      <label class="campo">Seu nome
-        <input id="responsavel" autocomplete="name" placeholder="Nome de quem está pedindo">
-      </label>
-      <label class="campo">WhatsApp
-        <input id="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
-      </label>
+    <section class="bloco">
+      <h2><span class="num">1</span> Seus dados</h2>
+      <div class="grade-2">
+        <label>Seu nome
+          <input id="responsavel" autocomplete="name" required>
+        </label>
+        <label>Telefone / WhatsApp
+          <input id="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
+        </label>
+      </div>
     </section>
 
-    <section class="passo">
-      <h2><span class="num">2</span>Uniformes</h2>
-      <p class="dica">Um cartão para cada pessoa. Toque no que ela vai querer.</p>
-
+    <section class="bloco">
+      <h2><span class="num">2</span> Os uniformes</h2>
       <div class="vitrine">
-        <figure><img data-src="img/kit-novo" alt="Uniforme novo"><figcaption>Novo</figcaption></figure>
-        <figure><img data-src="img/kit-antigo" alt="Uniforme antigo"><figcaption>Antigo</figcaption></figure>
-        <figure><img data-src="img/agasalho" alt="Agasalho"><figcaption>Agasalho</figcaption></figure>
+        <figure class="foto"><img data-src="img/kit-novo" alt="Kit completo do uniforme novo"><figcaption><strong>Uniforme novo</strong><span>Kit completo R$ 94 · Só camiseta R$ 47</span></figcaption></figure>
+        <figure class="foto"><img data-src="img/kit-antigo" alt="Kit do uniforme antigo"><figcaption><strong>Uniforme antigo</strong><span>Camiseta, calção e meião R$ 94 · Só camiseta R$ 47</span></figcaption></figure>
+        <figure class="foto"><img data-src="img/agasalho" alt="Agasalho"><figcaption><strong>Agasalho (masculino)</strong><span>Kit R$ 250 · Só blusa R$ 145 · Só calça R$ 105</span></figcaption></figure>
       </div>
+    </section>
 
+    <section class="bloco">
+      <h2><span class="num">3</span> Para quem é o pedido</h2>
+      <p class="dica">Adicione uma pessoa para cada uniforme com nome diferente. Você pode adicionar quantas quiser.</p>
       <div id="pessoas"></div>
-      <button type="button" id="add-pessoa" class="btn-add">+ Adicionar outra pessoa</button>
+      <button type="button" id="add-pessoa" class="btn-sec">+ Adicionar pessoa</button>
     </section>
 
-    <section class="passo">
-      <h2><span class="num">3</span>Revise e envie</h2>
-
-      <details id="bloco-patro" class="patro">
-        <summary>
-          <span><b>Quer patrocinar o uniforme?</b><small>Opcional · coloque sua marca na camisa</small></span>
-          <span class="seta" aria-hidden="true">›</span>
-        </summary>
-        <div class="patro-corpo">
-          <div class="legenda">
-            <span><i class="sw livre"></i>Livre</span>
-            <span><i class="sw sel"></i>Escolhido</span>
-            <span><i class="sw res"></i>Já vendido</span>
-          </div>
-          <div id="mapa" class="mapa">
-            <img src="img/uniforme-patrocinios.png" alt="Uniforme com os espaços de patrocínio e seus valores">
-          </div>
-          <p id="patro-escolhidos" class="dica">Toque num espaço livre para escolher.</p>
-          <label id="campo-marca" class="campo" hidden>Nome da sua marca
-            <input id="marca" placeholder="Como vai aparecer no uniforme">
-            <small>A logo a gente combina depois pelo WhatsApp.</small>
-          </label>
-        </div>
-      </details>
-
-      <label class="campo">Observações <small>(opcional)</small>
-        <textarea id="observacoes" rows="2"></textarea>
-      </label>
-
-      <div class="conta">
-        <ul id="linhas"></ul>
-        <div class="conta-total"><span>Total</span><b id="total">R$ 0,00</b></div>
-        <div class="conta-parc">
-          <div><small>Pagar até 15/12</small><b id="p1">R$ 0,00</b></div>
-          <div><small>Pagar até 15/01</small><b id="p2">R$ 0,00</b></div>
-        </div>
+    <section class="bloco">
+      <h2><span class="num">4</span> Patrocínio <small>(opcional)</small></h2>
+      <p class="dica">Toque num espaço livre para colocar a sua marca no uniforme. Cada espaço tem um só patrocinador.</p>
+      <div class="legenda">
+        <span><i class="sw livre"></i>Livre</span>
+        <span><i class="sw sel"></i>Selecionado</span>
+        <span><i class="sw res"></i>Reservado</span>
       </div>
-
-      <div id="erros" class="erros" hidden></div>
-      <button type="button" id="enviar" class="btn">Enviar pedido</button>
+      <div id="mapa" class="mapa">
+        <img src="img/uniforme-patrocinios.png" alt="Uniforme com os espaços de patrocínio numerados">
+      </div>
+      <div id="lista-patro" class="lista-patro"></div>
+      <label id="campo-marca" hidden>Nome da marca / empresa
+        <input id="marca" placeholder="Como deve aparecer no uniforme">
+        <span class="dica">A logo será combinada depois pelo WhatsApp.</span>
+      </label>
     </section>
+
+    <section class="bloco">
+      <h2><span class="num">5</span> Observações <small>(opcional)</small></h2>
+      <textarea id="observacoes" rows="2" placeholder="Algo que precisamos saber?"></textarea>
+    </section>
+
+    <div id="erros" class="erros" hidden></div>
   </main>
 
-  <a href="#enviar" id="barra" class="barra">
-    <span>Total <b id="barra-total">R$ 0,00</b></span>
-    <span class="barra-ir">Revisar ›</span>
-  </a>
+  <aside id="resumo" class="resumo">
+    <div class="wrap">
+      <details id="detalhe">
+        <summary>
+          <span class="tot"><small>Total</small><b id="total">R$ 0,00</b></span>
+          <span class="parc"><small>15/12</small><b id="p1">R$ 0,00</b></span>
+          <span class="parc"><small>15/01</small><b id="p2">R$ 0,00</b></span>
+          <span class="ver">ver itens</span>
+        </summary>
+        <ul id="linhas"></ul>
+      </details>
+      <button type="button" id="enviar" class="btn">Enviar pedido</button>
+    </div>
+  </aside>
 
   <main id="sucesso" class="wrap" hidden>
-    <section class="passo ok">
-      <div class="ok-icone" aria-hidden="true">✓</div>
-      <h2>Pedido enviado!</h2>
-      <p>Número do pedido: <b id="ok-id"></b></p>
-      <div class="conta">
-        <ul id="ok-linhas"></ul>
-        <div class="conta-total"><span>Total</span><b id="ok-total"></b></div>
-        <div class="conta-parc">
-          <div><small>Pagar até 15/12</small><b id="ok-p1"></b></div>
-          <div><small>Pagar até 15/01</small><b id="ok-p2"></b></div>
-        </div>
+    <section class="bloco ok">
+      <h2>Pedido recebido! 🎉</h2>
+      <p>Número do pedido: <strong id="ok-id"></strong></p>
+      <div class="valores">
+        <div><small>Total</small><b id="ok-total"></b></div>
+        <div><small>Pagar até 15/12</small><b id="ok-p1"></b></div>
+        <div><small>Pagar até 15/01</small><b id="ok-p2"></b></div>
       </div>
-      <p class="dica">Guarde o número do pedido. Para mudar algo, fale com a organização.</p>
+      <ul id="ok-linhas"></ul>
+      <p class="dica">Guarde o número do pedido. Se precisar mudar algo, fale com a organização.</p>
       <button type="button" class="btn" onclick="location.reload()">Fazer outro pedido</button>
     </section>
   </main>
@@ -116,24 +110,16 @@
     <article class="pessoa">
       <header>
         <h3>Pessoa <span class="idx"></span></h3>
-        <button type="button" class="remover">Remover</button>
+        <button type="button" class="remover" aria-label="Remover pessoa">Remover</button>
       </header>
-      <div class="linha-nome">
-        <label class="campo">Nome na camiseta <input class="f-nome" maxlength="20" autocapitalize="characters" placeholder="Ex.: JOÃO"></label>
-        <label class="campo campo-num">Número <input class="f-numero" inputmode="numeric" maxlength="3" placeholder="—"></label>
+      <fieldset class="seg modelo"><legend>Modelo</legend></fieldset>
+      <div class="grade-3">
+        <label>Nome na camiseta <input class="f-nome" maxlength="20" autocapitalize="characters"></label>
+        <label>Número <small>(opcional)</small> <input class="f-numero" inputmode="numeric" maxlength="3" placeholder="Sem número"></label>
+        <label>Quantidade <input class="f-qtd" type="number" min="1" max="20" value="1"></label>
       </div>
-      <div class="seg modelo" role="radiogroup" aria-label="Modelo"></div>
       <div class="produtos"></div>
-      <div class="rodape-pessoa">
-        <label class="qtd">Quantidade
-          <span class="stepper">
-            <button type="button" class="menos" aria-label="Diminuir">−</button>
-            <input class="f-qtd" type="number" min="1" max="20" value="1" inputmode="numeric">
-            <button type="button" class="mais" aria-label="Aumentar">+</button>
-          </span>
-        </label>
-        <details class="medidas"><summary>Tabela de medidas</summary><div class="medidas-corpo"></div></details>
-      </div>
+      <details class="medidas"><summary>Ver tabela de medidas</summary><div class="medidas-corpo"></div></details>
     </article>
   </template>
 

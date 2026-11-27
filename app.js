@@ -6,10 +6,10 @@
   var reservados = [];
   var selecionados = [];
 
-  var GRUPOS = [
+  var PRODUTOS_UI = [
     { chave: 'novo', titulo: 'Uniforme novo', opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
-    { chave: 'antigo', titulo: 'Uniforme antigo', opcoes: [['kit', 'Kit + meião'], ['camiseta', 'Só camiseta']] },
-    { chave: 'agasalho', titulo: 'Agasalho', opcoes: [['kit', 'Jaqueta + calça'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
+    { chave: 'antigo', titulo: 'Uniforme antigo', opcoes: [['kit', 'Kit (camiseta, calção e meião)'], ['camiseta', 'Só camiseta']] },
+    { chave: 'agasalho', titulo: 'Agasalho', opcoes: [['kit', 'Kit (jaqueta e calça)'], ['blusa', 'Só blusa'], ['calca', 'Só calça']], soMasc: true }
   ];
 
   function el(tag, attrs, filhos) {
@@ -23,17 +23,13 @@
     return e;
   }
 
-  // ---------- fotos dos kits (jpg, png ou webp; some se não houver) ----------
+  // ---------- imagens dos kits (jpg, png ou webp; esconde se não houver) ----------
   $$('img[data-src]').forEach(function (img) {
     var exts = ['jpg', 'png', 'webp', 'jpeg'], i = 0;
     img.onerror = function () {
       i++;
       if (i < exts.length) img.src = img.dataset.src + '.' + exts[i];
-      else {
-        img.closest('figure').remove();
-        var v = $('.vitrine');
-        if (v && !v.children.length) v.remove();
-      }
+      else img.closest('figure').classList.add('sem-foto');
     };
     img.src = img.dataset.src + '.' + exts[0];
   });
@@ -47,36 +43,37 @@
     e.target.value = s;
   });
 
-  // ---------- tamanhos e medidas ----------
-  function preencherSelect(select, tabela, comAdicional) {
+  // ---------- pessoas ----------
+  function opcoesTamanho(select, tabela, comAdicional) {
     var atual = select.value;
     select.innerHTML = '';
     select.appendChild(el('option', { value: '', text: 'Escolha' }));
     tabela.linhas.forEach(function (l) {
-      var extra = comAdicional && C.ADICIONAL_TAMANHO[l.t] ? '  (+R$ ' + C.ADICIONAL_TAMANHO[l.t] + ')' : '';
+      var extra = comAdicional && C.ADICIONAL_TAMANHO[l.t] ? ' (+R$ ' + C.ADICIONAL_TAMANHO[l.t] + ')' : '';
       select.appendChild(el('option', { value: l.t, text: l.t + extra }));
     });
     if (C.nomesTamanhos(tabela).indexOf(atual) >= 0) select.value = atual;
   }
 
   function tabelaMedidas(titulo, t, obs) {
-    var cab = el('tr', {}, [el('th', { text: 'Tam.' })].concat(t.colunas.map(function (c) { return el('th', { text: c }); })));
+    var thead = el('tr', {}, [el('th', { text: 'Tamanho' })].concat(t.colunas.map(function (c) { return el('th', { text: c }); })));
     var linhas = t.linhas.map(function (l) {
       return el('tr', {}, [el('td', { text: l.t })].concat(l.m.map(function (v) { return el('td', { text: String(v) }); })));
     });
     return el('div', { class: 'tab-medida' }, [
       el('h4', { text: titulo }),
-      t.colunas.length ? el('table', {}, [el('thead', {}, [cab]), el('tbody', {}, linhas)]) : null,
-      obs ? el('p', { text: obs }) : null
+      t.colunas.length ? el('table', {}, [el('thead', {}, [thead]), el('tbody', {}, linhas)]) : null,
+      obs ? el('p', { class: 'dica', text: obs }) : null
     ]);
   }
 
   function atualizarMedidas(card, modelo) {
     var corpo = $('.medidas-corpo', card);
     corpo.innerHTML = '';
-    corpo.appendChild(tabelaMedidas('Camiseta', C.TAMANHOS.camiseta[modelo],
+    corpo.appendChild(tabelaMedidas('Camiseta ' + modelo.toLowerCase(), C.TAMANHOS.camiseta[modelo],
       C.OBS.uniforme + (modelo === 'Masculino' ? ' ' + C.OBS.adicional : '')));
-    corpo.appendChild(tabelaMedidas(modelo === 'Feminino' ? 'Shorts (Dri Fit)' : 'Calção', C.TAMANHOS.calcao[modelo],
+    corpo.appendChild(tabelaMedidas(modelo === 'Feminino' ? 'Shorts feminino (Dri Fit)' : 'Calção ' + modelo.toLowerCase(),
+      C.TAMANHOS.calcao[modelo],
       modelo === 'Feminino' ? C.OBS.calcaoFeminino : modelo === 'Infantil' ? C.OBS.calcaoInfantil : C.OBS.uniforme));
     if (modelo === 'Masculino') {
       corpo.appendChild(tabelaMedidas('Agasalho: jaqueta', C.TAMANHOS.jaqueta, C.OBS.agasalho));
@@ -84,82 +81,77 @@
     }
   }
 
-  // ---------- cartão de pessoa ----------
-  function seletor(classe, rotulo) {
-    return el('label', { class: 'campo w-' + classe }, [document.createTextNode(rotulo), el('select', { class: 't-' + classe })]);
-  }
-
-  function grupoProduto(g) {
-    var tiles = g.opcoes.map(function (o) {
-      return el('label', { class: 'tile' }, [
-        el('input', { type: 'checkbox', value: o[0] }),
-        el('span', { class: 'tile-nome', text: o[1] }),
-        el('span', { class: 'tile-preco', text: C.moeda(C.PRODUTOS[g.chave].opcoes[o[0]]).replace(',00', '') })
-      ]);
-    });
-    var tamanhos = g.chave === 'agasalho'
-      ? [seletor('jaqueta', 'Tamanho da jaqueta'), seletor('calca', 'Tamanho da calça')]
-      : [seletor('camiseta', 'Tamanho da camiseta'), seletor('calcao', 'Tamanho do calção')];
-    return el('div', { class: 'grupo', 'data-chave': g.chave }, [
-      el('p', { class: 'grupo-titulo', text: g.titulo }),
-      el('div', { class: 'tiles' }, tiles),
-      el('div', { class: 'tamanhos' }, tamanhos)
-    ]);
-  }
-
-  function opcaoDe(grupo) { var c = $('input:checked', grupo); return c ? c.value : ''; }
-  function modeloDe(card) { var r = $('.modelo input:checked', card); return r ? r.value : 'Masculino'; }
-
-  function aplicarOpcao(grupo) {
-    var op = opcaoDe(grupo);
-    grupo.classList.toggle('ativo', !!op);
-    if (grupo.dataset.chave === 'agasalho') {
-      $('.w-jaqueta', grupo).hidden = !(op === 'kit' || op === 'blusa');
-      $('.w-calca', grupo).hidden = !(op === 'kit' || op === 'calca');
-    } else {
-      $('.w-camiseta', grupo).hidden = !op;
-      $('.w-calcao', grupo).hidden = op !== 'kit';
-    }
-    $('.tamanhos', grupo).hidden = !op;
-  }
-
   function aplicarModelo(card) {
     var modelo = modeloDe(card);
-    $$('.grupo', card).forEach(function (g) {
-      if (g.dataset.chave === 'agasalho') {
+    $$('.produto', card).forEach(function (bloco) {
+      var chave = bloco.dataset.chave;
+      if (chave === 'agasalho') {
         var mostrar = modelo === 'Masculino';
-        g.hidden = !mostrar;
-        if (!mostrar) $$('input', g).forEach(function (i) { i.checked = false; });
-        preencherSelect($('.t-jaqueta', g), C.TAMANHOS.jaqueta, false);
-        preencherSelect($('.t-calca', g), C.TAMANHOS.calca, false);
+        bloco.hidden = !mostrar;
+        if (!mostrar) $('input[value=""]', bloco).checked = true;
+        opcoesTamanho($('.t-jaqueta', bloco), C.TAMANHOS.jaqueta, false);
+        opcoesTamanho($('.t-calca', bloco), C.TAMANHOS.calca, false);
       } else {
-        preencherSelect($('.t-camiseta', g), C.TAMANHOS.camiseta[modelo], modelo === 'Masculino');
-        preencherSelect($('.t-calcao', g), C.TAMANHOS.calcao[modelo], false);
+        opcoesTamanho($('.t-camiseta', bloco), C.TAMANHOS.camiseta[modelo], modelo === 'Masculino');
+        opcoesTamanho($('.t-calcao', bloco), C.TAMANHOS.calcao[modelo], false);
       }
-      aplicarOpcao(g);
+      aplicarOpcao(bloco);
     });
     atualizarMedidas(card, modelo);
+  }
+
+  function aplicarOpcao(bloco) {
+    var op = opcaoDe(bloco);
+    bloco.classList.toggle('ativo', !!op);
+    if (bloco.dataset.chave === 'agasalho') {
+      $('.w-jaqueta', bloco).hidden = !(op === 'kit' || op === 'blusa');
+      $('.w-calca', bloco).hidden = !(op === 'kit' || op === 'calca');
+    } else {
+      $('.w-camiseta', bloco).hidden = !op;
+      $('.w-calcao', bloco).hidden = op !== 'kit';
+    }
+  }
+
+  function seletor(classe, rotulo) {
+    return el('label', { class: 'w-' + classe }, [document.createTextNode(rotulo), el('select', { class: 't-' + classe })]);
+  }
+
+  function blocoProduto(id, p) {
+    var nome = id + '-' + p.chave;
+    var radios = [['', 'Não quero']].concat(p.opcoes).map(function (o) {
+      var preco = o[0] ? ' · R$ ' + C.PRODUTOS[p.chave].opcoes[o[0]] : '';
+      var input = el('input', { type: 'radio', name: nome, value: o[0] });
+      if (!o[0]) input.checked = true;
+      return el('label', { class: 'chip' }, [input, el('span', { text: o[1] + preco })]);
+    });
+    var tamanhos = p.chave === 'agasalho'
+      ? [seletor('jaqueta', 'Tamanho da jaqueta'), seletor('calca', 'Tamanho da calça')]
+      : [seletor('camiseta', 'Tamanho da camiseta'), seletor('calcao', 'Tamanho do calção')];
+    var bloco = el('fieldset', { class: 'produto', 'data-chave': p.chave }, [
+      el('legend', { text: p.titulo + (p.soMasc ? ' (só masculino)' : '') }),
+      el('div', { class: 'chips' }, radios),
+      el('div', { class: 'grade-2 tamanhos' }, tamanhos)
+    ]);
+    return bloco;
   }
 
   function adicionarPessoa() {
     var id = 'p' + (++seq);
     var card = $('#tpl-pessoa').content.firstElementChild.cloneNode(true);
+    card.dataset.id = id;
     var seg = $('.modelo', card);
     C.MODELOS.forEach(function (m, i) {
       var input = el('input', { type: 'radio', name: id + '-modelo', value: m });
       if (i === 0) input.checked = true;
-      seg.appendChild(el('label', {}, [input, el('span', { text: m })]));
+      seg.appendChild(el('label', { class: 'chip' }, [input, el('span', { text: m })]));
     });
-    GRUPOS.forEach(function (g) { $('.produtos', card).appendChild(grupoProduto(g)); });
+    var prods = $('.produtos', card);
+    PRODUTOS_UI.forEach(function (p) { prods.appendChild(blocoProduto(id, p)); });
 
     card.addEventListener('change', function (e) {
-      var t = e.target;
-      if (t.name === id + '-modelo') aplicarModelo(card);
-      if (t.type === 'checkbox') {
-        var grupo = t.closest('.grupo');
-        if (t.checked) $$('input', grupo).forEach(function (o) { if (o !== t) o.checked = false; });
-        aplicarOpcao(grupo);
-      }
+      if (e.target.name === id + '-modelo') aplicarModelo(card);
+      var bloco = e.target.closest('.produto');
+      if (bloco && e.target.type === 'radio') aplicarOpcao(bloco);
       atualizarResumo();
     });
     card.addEventListener('input', atualizarResumo);
@@ -169,13 +161,6 @@
       e.target.setSelectionRange(pos, pos);
     });
     $('.f-numero', card).addEventListener('input', function (e) { e.target.value = e.target.value.replace(/\D/g, ''); });
-    var qtd = $('.f-qtd', card);
-    function mudarQtd(d) {
-      qtd.value = Math.min(20, Math.max(1, (parseInt(qtd.value, 10) || 1) + d));
-      atualizarResumo();
-    }
-    $('.menos', card).addEventListener('click', function () { mudarQtd(-1); });
-    $('.mais', card).addEventListener('click', function () { mudarQtd(1); });
     $('.remover', card).addEventListener('click', function () {
       card.remove();
       renumerar();
@@ -193,9 +178,12 @@
     var cards = $$('.pessoa');
     cards.forEach(function (c, i) {
       $('.idx', c).textContent = i + 1;
-      $('.remover', c).hidden = cards.length === 1;
+      $('.remover', c).hidden = false;
     });
   }
+
+  function modeloDe(card) { var r = $('.modelo input:checked', card); return r ? r.value : 'Masculino'; }
+  function opcaoDe(bloco) { var r = $('input[type=radio]:checked', bloco); return r ? r.value : ''; }
 
   function lerPessoa(card) {
     var p = {
@@ -205,11 +193,11 @@
       modelo: modeloDe(card),
       novo: null, antigo: null, agasalho: null
     };
-    $$('.grupo', card).forEach(function (g) {
-      var op = opcaoDe(g);
-      if (!op || g.hidden) return;
-      if (g.dataset.chave === 'agasalho') p.agasalho = { opcao: op, tamJaqueta: $('.t-jaqueta', g).value, tamCalca: $('.t-calca', g).value };
-      else p[g.dataset.chave] = { opcao: op, tamanho: $('.t-camiseta', g).value, tamCalcao: $('.t-calcao', g).value };
+    $$('.produto', card).forEach(function (b) {
+      var op = opcaoDe(b);
+      if (!op || b.hidden) return;
+      if (b.dataset.chave === 'agasalho') p.agasalho = { opcao: op, tamJaqueta: $('.t-jaqueta', b).value, tamCalca: $('.t-calca', b).value };
+      else p[b.dataset.chave] = { opcao: op, tamanho: $('.t-camiseta', b).value, tamCalcao: $('.t-calcao', b).value };
     });
     return p;
   }
@@ -226,23 +214,22 @@
     };
   }
 
-  // ---------- resumo ----------
+  function linhaTexto(l) {
+    var desc = [l.nome || 'Sem nome', l.produto, l.opcao];
+    if (l.tamanho && l.tamanho !== '-') desc.push(l.tamanho);
+    return (l.qtd > 1 ? l.qtd + '× ' : '') + desc.join(' · ') + ': ' + C.moeda(l.total);
+  }
+
   function preencherLinhas(ul, calc) {
     ul.innerHTML = '';
-    calc.linhas.forEach(function (l) {
-      var desc = (l.qtd > 1 ? l.qtd + '× ' : '') + l.produto + ' · ' + l.opcao + (l.nome ? ' (' + l.nome + ')' : '');
-      ul.appendChild(el('li', {}, [el('span', { text: desc }), el('b', { text: C.moeda(l.total) })]));
-    });
-    calc.patrocinios.forEach(function (p) {
-      ul.appendChild(el('li', {}, [el('span', { text: 'Patrocínio · ' + p.local }), el('b', { text: C.moeda(p.valor) })]));
-    });
-    if (!ul.children.length) ul.appendChild(el('li', { class: 'vazio', text: 'Nada escolhido ainda.' }));
+    calc.linhas.forEach(function (l) { ul.appendChild(el('li', { text: linhaTexto(l) })); });
+    calc.patrocinios.forEach(function (p) { ul.appendChild(el('li', { text: 'Patrocínio · ' + p.local + ': ' + C.moeda(p.valor) })); });
+    if (!ul.children.length) ul.appendChild(el('li', { class: 'dica', text: 'Nenhum item escolhido ainda.' }));
   }
 
   function atualizarResumo() {
     var calc = C.calcularPedido(lerPedido());
     $('#total').textContent = C.moeda(calc.total);
-    $('#barra-total').textContent = C.moeda(calc.total);
     $('#p1').textContent = C.moeda(calc.parcela1);
     $('#p2').textContent = C.moeda(calc.parcela2);
     preencherLinhas($('#linhas'), calc);
@@ -250,23 +237,29 @@
 
   // ---------- patrocínio ----------
   function desenharPatrocinios() {
-    var mapa = $('#mapa');
+    var mapa = $('#mapa'), lista = $('#lista-patro');
     $$('.spot', mapa).forEach(function (b) { b.remove(); });
+    lista.innerHTML = '';
     C.PATROCINIOS.forEach(function (p) {
       var res = reservados.indexOf(p.id) >= 0, sel = selecionados.indexOf(p.id) >= 0;
-      var rotulo = p.local + ', ' + C.moeda(p.valor) + (res ? ', já vendido' : sel ? ', escolhido' : ', livre');
-      var spot = el('button', { type: 'button', class: 'spot ' + (res ? 'res' : sel ? 'sel' : 'livre'), 'aria-label': rotulo, title: rotulo },
-        [el('span', { text: res ? 'Vendido' : sel ? '✓' : '' })]);
+      var estado = res ? 'res' : sel ? 'sel' : 'livre';
+      var rotulo = p.local + ', ' + C.moeda(p.valor) + (res ? ', reservado' : sel ? ', selecionado' : ', livre');
+      var spot = el('button', { type: 'button', class: 'spot ' + estado, 'aria-label': rotulo, title: rotulo },
+        [el('span', { text: res ? 'Reservado' : sel ? '✓' : '' })]);
       spot.style.left = (p.x - p.w / 2) + '%';
       spot.style.top = (p.y - p.h / 2) + '%';
       spot.style.width = p.w + '%';
       spot.style.height = p.h + '%';
-      if (res) spot.disabled = true;
-      spot.addEventListener('click', function () { alternar(p.id); });
+      var item = el('button', { type: 'button', class: 'item-patro ' + estado, 'aria-pressed': String(sel) }, [
+        el('span', { text: p.local }), el('b', { text: res ? 'Reservado' : C.moeda(p.valor) })
+      ]);
+      [spot, item].forEach(function (b) {
+        if (res) b.disabled = true;
+        b.addEventListener('click', function () { alternar(p.id); });
+      });
       mapa.appendChild(spot);
+      lista.appendChild(item);
     });
-    var nomes = selecionados.map(function (id) { var p = C.patrocinioPorId(id); return p.local + ' (' + C.moeda(p.valor) + ')'; });
-    $('#patro-escolhidos').textContent = nomes.length ? 'Escolhido: ' + nomes.join(', ') + '. Toque de novo para desfazer.' : 'Toque num espaço livre para escolher.';
     $('#campo-marca').hidden = !selecionados.length;
   }
 
@@ -279,8 +272,8 @@
   }
 
   function carregarReservados() {
-    if (!API_URL) return;
-    fetch(API_URL + '?acao=patrocinios')
+    if (!API_URL) return Promise.resolve();
+    return fetch(API_URL + '?acao=patrocinios')
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok) {
@@ -290,7 +283,7 @@
           atualizarResumo();
         }
       })
-      .catch(function () { /* o servidor confere de novo no envio */ });
+      .catch(function () { /* mantém o mapa todo livre; o servidor confere no envio */ });
   }
 
   // ---------- envio ----------
@@ -298,7 +291,7 @@
     var box = $('#erros');
     box.innerHTML = '';
     if (!lista.length) { box.hidden = true; return; }
-    box.appendChild(el('p', { text: 'Falta pouco! Confira:' }));
+    box.appendChild(el('p', { text: 'Confira antes de enviar:' }));
     box.appendChild(el('ul', {}, lista.map(function (m) { return el('li', { text: m }); })));
     box.hidden = false;
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -307,7 +300,7 @@
   function enviar() {
     var pedido = lerPedido();
     var erros = C.validarPedido(pedido);
-    if (!API_URL) erros.push('O site ainda não está ligado à planilha. Avise a organização.');
+    if (!API_URL) erros.push('O site ainda não está ligado à planilha (config.js). Avise a organização.');
     mostrarErros(erros);
     if (erros.length) return;
 
@@ -324,15 +317,15 @@
           desenharPatrocinios();
           atualizarResumo();
           var nomes = d.ids.map(function (id) { return C.patrocinioPorId(id).local; }).join(', ');
-          mostrarErros(['Alguém acabou de comprar: ' + nomes + '. Escolha outro espaço ou envie sem ele.']);
+          mostrarErros(['Alguém acabou de reservar: ' + nomes + '. Escolha outro espaço ou envie sem ele.']);
         } else if (d.erro === 'validacao') {
           mostrarErros(d.mensagens);
         } else {
-          mostrarErros(['Não deu para salvar agora. Tente de novo em instantes.']);
+          mostrarErros(['Não foi possível salvar o pedido agora. Tente novamente em instantes.']);
         }
       })
       .catch(function () {
-        mostrarErros(['Sem conexão. Verifique a internet e tente de novo. Seus dados continuam aqui.']);
+        mostrarErros(['Não foi possível enviar. Verifique sua internet e tente novamente. Seus dados continuam aqui.']);
       })
       .then(function () {
         btn.disabled = false;
@@ -347,24 +340,18 @@
     $('#ok-p2').textContent = C.moeda(d.parcela2);
     preencherLinhas($('#ok-linhas'), C.calcularPedido(pedido));
     $('#formulario').hidden = true;
-    $('#barra').hidden = true;
+    $('#resumo').hidden = true;
     $('#sucesso').hidden = false;
     window.scrollTo(0, 0);
-  }
-
-  // ---------- barra do total: some quando o resumo está na tela ----------
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) {
-      $('#barra').classList.toggle('escondida', es[0].isIntersecting);
-    }).observe($('.conta'));
   }
 
   // ---------- início ----------
   $('#add-pessoa').addEventListener('click', function () {
     var card = adicionarPessoa();
-    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('.f-nome', card).focus();
   });
   $('#enviar').addEventListener('click', enviar);
+  $('#marca').addEventListener('input', atualizarResumo);
   if (!API_URL) $('#aviso-api').hidden = false;
   adicionarPessoa();
   desenharPatrocinios();
