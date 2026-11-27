@@ -56,6 +56,23 @@ var Tabelas = (function () {
     return 'Parcial';
   }
 
+  var OPCOES_INV = { 'Kit completo': 'kit', 'Só camiseta': 'camiseta', 'Só blusa': 'blusa', 'Só calça': 'calca' };
+  var PRODUTOS_INV = { 'Uniforme novo': 'novo', 'Uniforme antigo': 'antigo', 'Agasalho': 'agasalho' };
+
+  function semHifen(v) { var t = txt(v); return t === '-' ? '' : t; }
+
+  // Linha da aba Itens -> "pessoa" no formato do formulário (para editar o pedido).
+  function itemParaPessoa(it) {
+    var p = {
+      nome: txt(it['Nome na camiseta']), numero: semHifen(it['Número']), modelo: txt(it['Modelo']),
+      qtd: parseInt(it['Qtd'], 10) || 1, novo: null, antigo: null, agasalho: null
+    };
+    var chave = PRODUTOS_INV[txt(it['Produto'])], opcao = OPCOES_INV[txt(it['Opção'])];
+    if (chave === 'agasalho') p.agasalho = { opcao: opcao, tamJaqueta: semHifen(it['Tamanho']), tamCalca: semHifen(it['Tam. calção']) };
+    else if (chave) p[chave] = { opcao: opcao, tamanho: semHifen(it['Tamanho']), tamCalcao: semHifen(it['Tam. calção']) };
+    return p;
+  }
+
   function montarTabelas(dados) {
     var itens = dados.itens || [];
     var tabs = uniforme(itens, 'Uniforme novo', 'Novo', true)
@@ -102,7 +119,7 @@ var Tabelas = (function () {
     return tabs;
   }
 
-  return { montarTabelas: montarTabelas, dataBR: dataBR, pagoPorPedido: pagoPorPedido, situacaoPagamento: situacaoPagamento };
+  return { montarTabelas: montarTabelas, dataBR: dataBR, pagoPorPedido: pagoPorPedido, situacaoPagamento: situacaoPagamento, itemParaPessoa: itemParaPessoa };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Tabelas;

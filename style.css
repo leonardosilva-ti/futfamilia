@@ -197,7 +197,7 @@ legend { font-size: 14px; color: var(--suave); padding: 0; margin-bottom: 6px; }
 .resumo .tot b { font: 700 26px/1 var(--display); color: var(--ciano); }
 .resumo .parc b { font-size: 14px; }
 .resumo .ver { font-size: 12px; color: var(--suave); text-decoration: underline; }
-.resumo ul { max-height: 40vh; overflow: auto; margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
+.resumo ul { max-height: 40vh; overflow: auto; margin: 10px 0 0; }
 .resumo .btn { flex: none; }
 @media (max-width: 420px) {
   .resumo .wrap { flex-direction: column; align-items: stretch; }
@@ -210,7 +210,7 @@ legend { font-size: 14px; color: var(--suave); padding: 0; margin-bottom: 6px; }
 .valores div { background: var(--card-2); border-radius: 10px; padding: 12px; }
 .valores small { display: block; color: var(--suave); font-size: 12px; }
 .valores b { font: 700 24px var(--display); color: var(--ciano); }
-#ok-linhas { padding-left: 18px; }
+
 
 /* ---------- loja ---------- */
 .loja { display: grid; gap: 14px; }
@@ -306,3 +306,13 @@ legend { font-size: 14px; color: var(--suave); padding: 0; margin-bottom: 6px; }
   display: block; text-align: center; text-decoration: none; margin: 0 0 14px;
   background: #25d366; color: #062b14; font-weight: 700; border-radius: 12px; padding: 14px 20px;
 }
+
+/* ---------- linhas do resumo (sem marcador) ---------- */
+.linhas-resumo { list-style: none; padding: 0; margin: 10px 0; font-size: 14px; }
+.linhas-resumo li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed var(--linha); }
+.linhas-resumo li:last-child { border-bottom: 0; }
+.linhas-resumo li.vazio { display: block; color: var(--suave); text-align: center; }
+.lr-qtd { color: var(--ciano); font-weight: 700; min-width: 2.2em; }
+.lr-desc { min-width: 0; }
+.lr-desc small { display: block; color: var(--suave); font-size: 12px; }
+.lr-valor { white-space: nowrap; }

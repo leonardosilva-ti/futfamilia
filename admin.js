@@ -217,14 +217,17 @@
     var corpo = el('div', { class: 'ped-corpo' });
 
     var w = telWhats(p['Telefone']);
+    var acoes = el('div', { class: 'ped-acoes' });
     if (w) {
       var msg = 'Olá, ' + p['Responsável'] + '! Sobre o pedido ' + id + ' de uniformes do FutFamília: total ' + M(total) +
         ', pago ' + M(pago) + (falta > 0 ? ', falta ' + M(falta) + '.' : '. Tudo quitado, obrigado!');
-      corpo.appendChild(el('div', { class: 'ped-acoes' }, [
-        el('a', { class: 'acao whats', href: 'https://wa.me/' + w + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', text: 'WhatsApp' }),
-        el('a', { class: 'acao', href: 'tel:+' + w, text: 'Ligar' })
-      ]));
+      acoes.appendChild(el('a', { class: 'acao whats', href: 'https://wa.me/' + w + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', text: 'WhatsApp' }));
+      acoes.appendChild(el('a', { class: 'acao', href: 'tel:+' + w, text: 'Ligar' }));
     }
+    var btnEditar = el('button', { type: 'button', class: 'acao editar', text: 'Editar pedido' });
+    btnEditar.addEventListener('click', function () { abrirEditor(p, ctx); });
+    acoes.appendChild(btnEditar);
+    corpo.appendChild(acoes);
 
     if (ctx.itens.length) {
       corpo.appendChild(el('table', { class: 'tab-itens' }, [
@@ -257,6 +260,191 @@
     det.addEventListener('toggle', function () { abertos[id] = det.open; });
     return det;
   }
+
+  // ---------- editor de pedido ----------
+  var C = Catalogo;
+  var OPCOES_ED = [
+    ['novo:kit', 'Uniforme novo · Kit completo'], ['novo:camiseta', 'Uniforme novo · Só camiseta'],
+    ['antigo:kit', 'Uniforme antigo · Kit completo'], ['antigo:camiseta', 'Uniforme antigo · Só camiseta'],
+    ['agasalho:kit', 'Agasalho · Kit'], ['agasalho:blusa', 'Agasalho · Só blusa'], ['agasalho:calca', 'Agasalho · Só calça']
+  ];
+  var edId = null;
+
+  function opcoesSelect(select, lista, valor) {
+    select.innerHTML = '';
+    select.appendChild(el('option', { value: '', text: 'Escolha' }));
+    lista.forEach(function (o) {
+      var op = el('option', { value: o[0], text: o[1] });
+      select.appendChild(op);
+    });
+    select.value = valor || '';
+    if (select.value !== (valor || '')) select.value = '';
+  }
+
+  function tamanhosDe(tabela) { return tabela.linhas.map(function (l) { return [l.t, l.t]; }); }
+
+  function campo(rotulo, controle, classe) {
+    var l = el('label', { class: classe }, [document.createTextNode(rotulo), controle]);
+    return l;
+  }
+
+  function linhaEditor(pessoa) {
+    var chave = pessoa.novo ? 'novo' : pessoa.antigo ? 'antigo' : pessoa.agasalho ? 'agasalho' : 'novo';
+    var dado = pessoa[chave] || {};
+    var selProd = el('select'), selModelo = el('select'), nome = el('input', { maxlength: '20' }),
+      numero = el('input', { inputmode: 'numeric', maxlength: '3' }), t1 = el('select'), t2 = el('select'),
+      qtd = el('input', { type: 'number', min: '1', max: '20' });
+    opcoesSelect(selProd, OPCOES_ED, chave + ':' + (dado.opcao || 'kit'));
+    opcoesSelect(selModelo, C.MODELOS.map(function (m) { return [m, m]; }), pessoa.modelo || 'Masculino');
+    nome.value = pessoa.nome || '';
+    numero.value = pessoa.numero || '';
+    qtd.value = pessoa.qtd || 1;
+    var wModelo = campo('Modelo', selModelo, 'c2'), wNumero = campo('Número', numero, 'c1'),
+      wT1 = campo('', t1, 'c2'), wT2 = campo('', t2, 'c2');
+    var rem = el('button', { type: 'button', class: 'ed-rem', text: 'Remover item' });
+    var box = el('div', { class: 'ed-item' }, [
+      campo('Produto', selProd, 'c3'), wModelo, campo('Qtd', qtd, 'c1'),
+      campo('Nome', nome, 'c3'), wNumero, wT1, wT2, rem
+    ]);
+    var tam1 = chave === 'agasalho' ? dado.tamJaqueta : dado.tamanho;
+    var tam2 = chave === 'agasalho' ? dado.tamCalca : dado.tamCalcao;
+
+    function ajustar() {
+      var pc = selProd.value.split(':'), ch = pc[0], op = pc[1];
+      var ag = ch === 'agasalho';
+      if (ag) selModelo.value = 'Masculino';
+      var modelo = selModelo.value || 'Masculino';
+      wModelo.hidden = ag;
+      wNumero.hidden = ag;
+      var v1 = t1.value || tam1, v2 = t2.value || tam2;
+      if (ag) {
+        wT1.firstChild.textContent = 'Jaqueta';
+        wT2.firstChild.textContent = 'Calça';
+        opcoesSelect(t1, tamanhosDe(C.TAMANHOS.jaqueta), v1);
+        opcoesSelect(t2, tamanhosDe(C.TAMANHOS.calca), v2);
+        wT1.hidden = op === 'calca';
+        wT2.hidden = op === 'blusa';
+      } else {
+        wT1.firstChild.textContent = 'Camiseta';
+        wT2.firstChild.textContent = modelo === 'Feminino' ? 'Shorts' : 'Calção';
+        opcoesSelect(t1, tamanhosDe(C.TAMANHOS.camiseta[modelo]), v1);
+        opcoesSelect(t2, tamanhosDe(C.TAMANHOS.calcao[modelo]), v2);
+        wT1.hidden = false;
+        wT2.hidden = op !== 'kit';
+      }
+      tam1 = t1.value; tam2 = t2.value;
+      atualizarTotalEditor();
+    }
+    selProd.addEventListener('change', ajustar);
+    selModelo.addEventListener('change', ajustar);
+    box.addEventListener('input', atualizarTotalEditor);
+    box.addEventListener('change', atualizarTotalEditor);
+    nome.addEventListener('input', function () { nome.value = nome.value.toUpperCase(); });
+    rem.addEventListener('click', function () { box.remove(); atualizarTotalEditor(); });
+
+    box.lerPessoa = function () {
+      var pc = selProd.value.split(':'), ch = pc[0], op = pc[1];
+      var p = { nome: nome.value.trim(), numero: ch === 'agasalho' ? '' : numero.value.trim(), qtd: parseInt(qtd.value, 10) || 0,
+        modelo: ch === 'agasalho' ? 'Masculino' : selModelo.value, novo: null, antigo: null, agasalho: null };
+      if (!ch) return p;
+      if (ch === 'agasalho') p.agasalho = { opcao: op, tamJaqueta: wT1.hidden ? '' : t1.value, tamCalca: wT2.hidden ? '' : t2.value };
+      else p[ch] = { opcao: op, tamanho: t1.value, tamCalcao: wT2.hidden ? '' : t2.value };
+      return p;
+    };
+    ajustar();
+    return box;
+  }
+
+  function pedidoDoEditor() {
+    return {
+      responsavel: $('#ed-resp').value.trim(),
+      telefone: $('#ed-tel').value.trim(),
+      observacoes: $('#ed-obs').value.trim(),
+      pessoas: Array.prototype.map.call(document.querySelectorAll('#ed-itens .ed-item'), function (b) { return b.lerPessoa(); }),
+      patrocinios: Array.prototype.filter.call(document.querySelectorAll('#ed-patros input'), function (i) { return i.checked; })
+        .map(function (i) { return { id: i.value }; }),
+      marca: $('#ed-marca').value.trim()
+    };
+  }
+
+  function atualizarTotalEditor() {
+    if (!edId) return;
+    var ped = pedidoDoEditor();
+    $('#ed-total').textContent = C.moeda(C.calcularPedido(ped).total);
+    $('#ed-w-marca').hidden = !ped.patrocinios.length;
+  }
+
+  function abrirEditor(p, ctx) {
+    edId = String(p['ID']);
+    $('#ed-id').textContent = edId;
+    $('#ed-resp').value = p['Responsável'] || '';
+    $('#ed-tel').value = p['Telefone'] || '';
+    $('#ed-obs').value = p['Observações'] || '';
+    $('#ed-erros').hidden = true;
+    var itens = $('#ed-itens');
+    itens.innerHTML = '';
+    ctx.itens.forEach(function (i) { itens.appendChild(linhaEditor(Tabelas.itemParaPessoa(i))); });
+    var patros = $('#ed-patros');
+    patros.innerHTML = '';
+    var marca = '';
+    dados.patrocinios.forEach(function (s) {
+      var dono = String(s['ID Pedido'] || '').trim();
+      var info = C.patrocinioPorId(String(s['ID']));
+      if (!info) return;
+      var cb = el('input', { type: 'checkbox', value: info.id });
+      cb.checked = dono === edId;
+      if (dono === edId && s['Marca']) marca = s['Marca'];
+      var ocupado = dono !== '' && dono !== edId;
+      cb.disabled = ocupado;
+      patros.appendChild(el('label', { class: ocupado ? 'ocupado' : '', title: ocupado ? 'Reservado pelo pedido ' + dono : '' },
+        [cb, document.createTextNode(info.local + ' · ' + C.moeda(info.valor))]));
+    });
+    patros.onchange = atualizarTotalEditor;
+    $('#ed-marca').value = marca;
+    atualizarTotalEditor();
+    var dlg = $('#editor');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+
+  function fecharEditor() {
+    var dlg = $('#editor');
+    edId = null;
+    if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+  }
+
+  function salvarEditor(e) {
+    e.preventDefault();
+    var ped = pedidoDoEditor();
+    var erros = C.validarPedido(ped).map(function (m) { return m.replace(/^Pessoa (\d+):/, 'Item $1:'); });
+    if (!ped.pessoas.length && !ped.patrocinios.length) erros = ['O pedido precisa ter pelo menos um item ou patrocínio.'];
+    var box = $('#ed-erros');
+    function mostrar(lista) {
+      box.innerHTML = '';
+      box.appendChild(el('ul', {}, lista.map(function (m) { return el('li', { text: m }); })));
+      box.hidden = false;
+      box.scrollIntoView({ block: 'nearest' });
+    }
+    if (erros.length) return mostrar(erros);
+    var btn = $('#ed-salvar');
+    btn.disabled = true;
+    btn.textContent = 'Salvando…';
+    api({ acao: 'editarPedido', id: edId, pedido: ped }).then(function (d) {
+      if (d.ok) { fecharEditor(); return carregar(); }
+      if (d.erro === 'patrocinio_indisponivel') mostrar(['Espaço já reservado por outro pedido: ' + d.ids.join(', ') + '.']);
+      else if (d.erro === 'validacao') mostrar(d.mensagens);
+      else mostrar([erroApi(d)]);
+    }).catch(function () { mostrar(['Sem conexão. Tente de novo.']); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Salvar'; });
+  }
+
+  $('#ed-add').addEventListener('click', function () {
+    var b = linhaEditor({ modelo: 'Masculino', qtd: 1, novo: { opcao: 'kit' } });
+    $('#ed-itens').appendChild(b);
+    b.scrollIntoView({ block: 'nearest' });
+  });
+  $('#ed-fechar').addEventListener('click', fecharEditor);
+  $('#ed-cancelar').addEventListener('click', fecharEditor);
+  $('#form-editor').addEventListener('submit', salvarEditor);
 
   function filtrar() {
     var q = $('#busca').value.trim().toLowerCase();

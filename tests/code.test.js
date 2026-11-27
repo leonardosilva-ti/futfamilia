@@ -145,3 +145,54 @@ test('pagamentos funcionam mesmo sem rodar inicializarPlanilha de novo', () => {
   assert.equal(post(ctx, { acao: 'admin', senha: props.SENHA_PAINEL }).pagamentos.length, 0);
   assert.equal(post(ctx, { acao: 'registrarPagamento', senha: props.SENHA_PAINEL, pedido: 'FF-0001', valor: 10 }).ok, true);
 });
+
+function editar(ctx, senha, id, extra) {
+  return post(ctx, { acao: 'editarPedido', senha, id, pedido: pedido(extra) });
+}
+
+test('editarPedido valida senha, pedido e dados', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido());
+  assert.equal(editar(ctx, 'x', 'FF-0001').erro, 'senha');
+  assert.equal(editar(ctx, senha, 'FF-0099').erro, 'pedido_inexistente');
+  assert.equal(editar(ctx, senha, 'FF-0001', { telefone: '1' }).erro, 'validacao');
+});
+
+test('editarPedido troca dados e itens, recalcula e preserva ID, data e outros pedidos', () => {
+  const { ctx, props, ss } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido()); // FF-0001: 3 linhas de itens
+  post(ctx, pedido({ responsavel: 'Outro' })); // FF-0002
+  const dataOriginal = ss._abas['Pedidos']._dados[1][1];
+  const r = editar(ctx, senha, 'FF-0001', {
+    responsavel: 'Maria Silva', observacoes: 'trocou tamanho',
+    pessoas: [{ nome: 'ana', numero: '7', modelo: 'Feminino', qtd: 1, novo: { opcao: 'kit', tamanho: 'G FEM', tamCalcao: 'G' } }],
+  });
+  assert.deepEqual([r.ok, r.total, r.parcela1, r.parcela2], [true, 94, 47, 47]);
+  const linha = ss._abas['Pedidos']._dados[1];
+  assert.deepEqual([linha[0], linha[1], linha[2], linha[4], linha[7]], ['FF-0001', dataOriginal, 'Maria Silva', 94, 'trocou tamanho']);
+  const itens = ss._abas['Itens']._dados.slice(1);
+  assert.deepEqual(itens.filter((l) => l[0] === 'FF-0001').map((l) => [l[4], l[6], l[9], l[10]]), [['ANA', 'Feminino', 'G FEM', 'G']]);
+  assert.equal(itens.filter((l) => l[0] === 'FF-0002').length, 3);
+});
+
+test('editarPedido libera e reserva patrocínios sem tomar espaço de outro pedido', () => {
+  const { ctx, props, ss } = carregar();
+  ctx.inicializarPlanilha();
+  const senha = props.SENHA_PAINEL;
+  post(ctx, pedido({ patrocinios: [{ id: 'p1' }], marca: 'Padaria' })); // FF-0001
+  post(ctx, pedido({ patrocinios: [{ id: 'p3' }], marca: 'Mercado' })); // FF-0002
+  const bloqueado = editar(ctx, senha, 'FF-0001', { patrocinios: [{ id: 'p3' }], marca: 'Padaria' });
+  assert.deepEqual([bloqueado.erro, bloqueado.ids], ['patrocinio_indisponivel', ['p3']]);
+  const r = editar(ctx, senha, 'FF-0001', { patrocinios: [{ id: 'p1' }, { id: 'p2' }], marca: 'Padaria Nova' });
+  assert.equal(r.ok, true);
+  let reservados = resposta(ctx.doGet({ parameter: { acao: 'patrocinios' } })).reservados.sort();
+  assert.deepEqual(reservados, ['p1', 'p2', 'p3']);
+  assert.equal(ss._abas['Patrocínios']._dados[2][6], 'Padaria Nova'); // p2
+  editar(ctx, senha, 'FF-0001', { patrocinios: [] });
+  reservados = resposta(ctx.doGet({ parameter: { acao: 'patrocinios' } })).reservados;
+  assert.deepEqual(reservados, ['p3']);
+});

@@ -272,17 +272,23 @@
     };
   }
 
-  function linhaTexto(l) {
-    var desc = [l.nome || 'Sem nome', l.produto, l.opcao];
-    if (l.tamanho && l.tamanho !== '-') desc.push(l.tamanho);
-    return (l.qtd > 1 ? l.qtd + '× ' : '') + desc.join(' · ') + ': ' + C.moeda(l.total);
+  function linhaResumo(qtd, titulo, detalhe, valor) {
+    return el('li', {}, [
+      el('span', { class: 'lr-qtd', text: qtd + '×' }),
+      el('span', { class: 'lr-desc' }, [el('span', { text: titulo }), detalhe ? el('small', { text: detalhe }) : null]),
+      el('b', { class: 'lr-valor', text: C.moeda(valor) })
+    ]);
   }
 
   function preencherLinhas(ul, calc) {
     ul.innerHTML = '';
-    calc.linhas.forEach(function (l) { ul.appendChild(el('li', { text: linhaTexto(l) })); });
-    calc.patrocinios.forEach(function (p) { ul.appendChild(el('li', { text: 'Patrocínio · ' + p.local + ': ' + C.moeda(p.valor) })); });
-    if (!ul.children.length) ul.appendChild(el('li', { class: 'dica', text: 'Nenhum item escolhido ainda.' }));
+    ul.classList.add('linhas-resumo');
+    calc.linhas.forEach(function (l) {
+      var tam = [l.tamanho, l.tamCalcao].filter(function (t) { return t && t !== '-'; }).join(' / ');
+      ul.appendChild(linhaResumo(l.qtd, l.produto + ' · ' + l.opcao, [l.nome, tam].filter(Boolean).join(' · '), l.total));
+    });
+    calc.patrocinios.forEach(function (p) { ul.appendChild(linhaResumo(1, 'Patrocínio · ' + p.local, '', p.valor)); });
+    if (!ul.children.length) ul.appendChild(el('li', { class: 'vazio', text: 'Nenhum item escolhido ainda.' }));
   }
 
   function atualizarResumo() {

@@ -58,6 +58,30 @@
     .ped-parcelas div { background: var(--bg); border-radius: 10px; padding: 8px 10px; }
     .ped-parcelas small { display: block; color: var(--suave); font-size: 11px; text-transform: uppercase; }
     .ped-parcelas b { font-size: 15px; }
+    .acao.editar { background: var(--ciano); color: #001a1a; border-color: var(--ciano); cursor: pointer; font-family: inherit; }
+    .editor { width: min(720px, 100%); max-height: 100%; padding: 0; background: var(--card); color: var(--texto); border: 1px solid var(--linha); border-radius: 16px; }
+    .editor::backdrop { background: rgba(0, 0, 0, .7); }
+    .editor form { display: flex; flex-direction: column; max-height: 92vh; }
+    .ed-topo { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--linha); }
+    .ed-topo h3 { margin: 0; font: 700 22px var(--display); text-transform: uppercase; }
+    .ed-topo h3 span { color: var(--ciano); }
+    .ed-fechar { background: none; border: 0; color: var(--suave); font-size: 28px; cursor: pointer; }
+    .ed-corpo { padding: 14px 16px; overflow: auto; display: grid; gap: 12px; }
+    .ed-corpo h4 { margin: 6px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+    .ed-item { background: var(--card-2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px; display: grid; gap: 8px; grid-template-columns: repeat(6, 1fr); align-items: end; }
+    .ed-item label { font-size: 12px; }
+    .ed-item select, .ed-item input { margin-top: 4px; padding: 9px 10px; font-size: 15px; }
+    .ed-item .c2 { grid-column: span 2; } .ed-item .c3 { grid-column: span 3; } .ed-item .c1 { grid-column: span 1; }
+    .ed-item .ed-rem { grid-column: span 6; justify-self: end; background: none; border: 0; color: var(--erro); cursor: pointer; font: inherit; font-size: 13px; }
+    @media (max-width: 560px) { .ed-item { grid-template-columns: repeat(2, 1fr); } .ed-item .c2, .ed-item .c3 { grid-column: span 2; } .ed-item .c1 { grid-column: span 1; } .ed-item .ed-rem { grid-column: span 2; } }
+    .ed-patros { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ed-patros label { display: inline-flex; align-items: center; gap: 6px; background: var(--card-2); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+    .ed-patros input { width: auto; margin: 0; }
+    .ed-patros label.ocupado { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+    .ed-rodape { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--linha); }
+    .ed-total { margin-right: auto; font-size: 14px; color: var(--suave); }
+    .ed-total b { display: block; font: 700 22px var(--display); color: var(--texto); }
+    .ed-rodape .btn, .ed-rodape .btn-sec { width: auto; padding: 11px 16px; }
     .filtros { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
     .filtros input, .filtros select { margin: 0; }
     @media (max-width: 520px) { .filtros { grid-template-columns: 1fr; } }
@@ -144,6 +168,34 @@
       </section>
     </section>
   </main>
+
+  <dialog id="editor" class="editor">
+    <form id="form-editor">
+      <header class="ed-topo">
+        <h3>Editar pedido <span id="ed-id"></span></h3>
+        <button type="button" class="ed-fechar" id="ed-fechar" aria-label="Fechar">×</button>
+      </header>
+      <div class="ed-corpo">
+        <div class="grade-2">
+          <label>Responsável <input id="ed-resp"></label>
+          <label>Telefone <input id="ed-tel" type="tel" inputmode="tel"></label>
+        </div>
+        <label>Observações <textarea id="ed-obs" rows="2"></textarea></label>
+        <h4>Itens</h4>
+        <div id="ed-itens"></div>
+        <button type="button" class="btn-sec" id="ed-add">+ Adicionar item</button>
+        <h4>Patrocínio</h4>
+        <div id="ed-patros" class="ed-patros"></div>
+        <label id="ed-w-marca">Marca <input id="ed-marca"></label>
+        <div id="ed-erros" class="erros" hidden></div>
+      </div>
+      <footer class="ed-rodape">
+        <span class="ed-total">Novo total <b id="ed-total">R$ 0,00</b></span>
+        <button type="button" class="btn-sec" id="ed-cancelar">Cancelar</button>
+        <button type="submit" class="btn" id="ed-salvar">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="config.js"></script>

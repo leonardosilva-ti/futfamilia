@@ -84,6 +84,7 @@ function doPost(e) {
     if (corpo.acao === 'pedido') return json_(registrarPedido_(corpo));
     if (corpo.acao === 'admin') return json_(painel_(corpo.senha));
     if (corpo.acao === 'salvarPix') return json_(salvarPix_(corpo.senha, corpo.pix));
+    if (corpo.acao === 'editarPedido') return json_(editarPedido_(corpo));
     if (corpo.acao === 'registrarPagamento') return json_(registrarPagamento_(corpo));
     if (corpo.acao === 'removerPagamento') return json_(removerPagamento_(corpo.senha, corpo.id));
     return json_({ ok: false, erro: 'acao_desconhecida' });
@@ -117,10 +118,7 @@ function registrarPedido_(pedido) {
       String(pedido.observacoes || '').trim()]);
 
     var sIt = ss.getSheetByName(ABAS.itens.nome);
-    calc.linhas.forEach(function (l) {
-      sIt.appendRow([id, agora, resp, tel, String(l.nome).trim().toUpperCase(), String(l.numero), l.modelo,
-        l.produto, l.opcao, l.tamanho, l.tamCalcao, l.qtd, l.unit, l.total]);
-    });
+    calc.linhas.forEach(function (l) { sIt.appendRow(linhaItem_(id, agora, resp, tel, l)); });
 
     if (calc.patrocinios.length) {
       var ids = idsPatrocinios_(sp);
@@ -206,6 +204,67 @@ function linhaDoId_(sh, id) {
   var ids = sh.getRange(2, 1, n, 1).getValues();
   for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
   return -1;
+}
+
+function linhaItem_(id, data, resp, tel, l) {
+  return [id, data, resp, tel, String(l.nome).trim().toUpperCase(), String(l.numero), l.modelo,
+    l.produto, l.opcao, l.tamanho, l.tamCalcao, l.qtd, l.unit, l.total];
+}
+
+function editarPedido_(corpo) {
+  if (!senhaOk_(corpo.senha)) return { ok: false, erro: 'senha' };
+  var pedido = corpo.pedido || {};
+  var id = String(corpo.id || '').trim();
+  var mensagens = Catalogo.validarPedido(pedido);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sPed = aba_(ABAS.pedidos);
+    var linha = linhaDoId_(sPed, id);
+    if (linha < 0) return { ok: false, erro: 'pedido_inexistente' };
+    if (mensagens.length) return { ok: false, erro: 'validacao', mensagens: mensagens };
+
+    var sp = aba_(ABAS.patrocinios);
+    var nP = sp.getLastRow() - 1;
+    var patros = nP > 0 ? sp.getRange(2, 1, nP, COL_PATRO_PEDIDO).getValues() : [];
+    var novos = (pedido.patrocinios || []).map(function (x) { return x.id; });
+    var conflito = patros.filter(function (l) {
+      var dono = String(l[COL_PATRO_PEDIDO - 1]).trim();
+      return novos.indexOf(String(l[0])) >= 0 && dono !== '' && dono !== id;
+    }).map(function (l) { return String(l[0]); });
+    if (conflito.length) return { ok: false, erro: 'patrocinio_indisponivel', ids: conflito };
+
+    var calc = Catalogo.calcularPedido(pedido);
+    var data = sPed.getRange(linha, 2, 1, 1).getValues()[0][0];
+    var resp = String(pedido.responsavel).trim();
+    var tel = String(pedido.telefone).trim();
+    sPed.getRange(linha, 3, 1, 6).setValues([[resp, tel, calc.total, calc.parcela1, calc.parcela2,
+      String(pedido.observacoes || '').trim()]]);
+
+    var sIt = aba_(ABAS.itens);
+    var nI = sIt.getLastRow() - 1;
+    if (nI > 0) {
+      var ids = sIt.getRange(2, 1, nI, 1).getValues();
+      for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) sIt.deleteRow(i + 2);
+    }
+    calc.linhas.forEach(function (l) { sIt.appendRow(linhaItem_(id, data, resp, tel, l)); });
+
+    var marca = String(pedido.marca || '').trim();
+    var agora = new Date();
+    patros.forEach(function (l, i) {
+      var pid = String(l[0]), dono = String(l[COL_PATRO_PEDIDO - 1]).trim();
+      var range = sp.getRange(i + 2, COL_PATRO_PEDIDO, 1, 5);
+      if (novos.indexOf(pid) >= 0) {
+        var dataReserva = dono === id ? sp.getRange(i + 2, COL_PATRO_PEDIDO + 4, 1, 1).getValues()[0][0] : agora;
+        range.setValues([[id, resp, tel, marca, dataReserva]]);
+      } else if (dono === id) {
+        range.setValues([['', '', '', '', '']]);
+      }
+    });
+    return { ok: true, id: id, total: calc.total, parcela1: calc.parcela1, parcela2: calc.parcela2 };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function registrarPagamento_(corpo) {

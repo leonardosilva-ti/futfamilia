@@ -83,3 +83,13 @@ test('pedidos somam pagamentos e aba Pagamentos lista cada lançamento', () => {
   assert.deepEqual(pg.colunas, ['PEDIDO', 'RESPONSÁVEL', 'DATA', 'VALOR', 'OBSERVAÇÃO']);
   assert.deepEqual(pg.linhas.map((l) => [l[0], l[1], l[3], l[4]]), [['FF-0001', 'Maria', 30, 'pix'], ['FF-0001', 'Maria', 25.5, '']]);
 });
+
+test('itemParaPessoa converte linha da planilha de volta para o formato do formulário', () => {
+  const { itemParaPessoa } = require('../tabelas.js');
+  assert.deepEqual(itemParaPessoa(item({ Qtd: 2 })),
+    { nome: 'JOAO', numero: '10', modelo: 'Masculino', qtd: 2, novo: { opcao: 'kit', tamanho: 'M', tamCalcao: 'G' }, antigo: null, agasalho: null });
+  assert.deepEqual(itemParaPessoa(item({ Produto: 'Uniforme antigo', 'Opção': 'Só camiseta', 'Tam. calção': '-', 'Número': '' })).antigo,
+    { opcao: 'camiseta', tamanho: 'M', tamCalcao: '' });
+  assert.deepEqual(itemParaPessoa(item({ Produto: 'Agasalho', 'Opção': 'Só calça', Tamanho: '-', 'Tam. calção': 'GG' })).agasalho,
+    { opcao: 'calca', tamJaqueta: '', tamCalca: 'GG' });
+});
