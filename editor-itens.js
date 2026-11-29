@@ -15,7 +15,7 @@ var EditorItens = (function () {
 
   var OPCOES_ED = [
     ['novo:kit', 'Uniforme novo · Kit completo'], ['novo:camiseta', 'Uniforme novo · Só camiseta'],
-    ['antigo:kit', 'Uniforme antigo · Kit completo'], ['antigo:camiseta', 'Uniforme antigo · Só camiseta'],
+    ['antigo:camiseta', 'Uniforme antigo · Só camiseta'],
     ['agasalho:kit', 'Agasalho · Kit'], ['agasalho:blusa', 'Agasalho · Só blusa'], ['agasalho:calca', 'Agasalho · Só calça']
   ];
 

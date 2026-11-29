@@ -6,14 +6,19 @@
   var selecionados = [];
   var carrinho = []; // cada item é uma "pessoa" do catálogo com um único produto
   var atual = null;  // { chave, opcao } do produto aberto na janela
-  var agasalhosPedidos = null; // total de agasalhos já pedidos por todos (vem da planilha)
-  var MINIMO = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
+  // Produtos com mínimo de produção (somando os pedidos de todos). pedidos vem da planilha.
+  var MINIMOS = {
+    agasalho: { minimo: typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6, pedidos: null,
+      nome: 'O agasalho', unidades: 'agasalhos' },
+    antigo: { minimo: typeof ANTIGO_MINIMO !== 'undefined' ? ANTIGO_MINIMO : 10, pedidos: null,
+      nome: 'O uniforme antigo', unidades: 'camisetas do uniforme antigo' }
+  };
 
   var LOJA = [
     { chave: 'novo', titulo: 'Uniforme novo', foto: 'img/kit-novo.jpg', desc: 'Camiseta, calção e meião.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.',
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
-    { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Camiseta, calção e meião. Mesmas medidas do novo.', avisoRotulo: 'Escudo novo: ', aviso: 'o emblema será trocado do Sem Querer F.C. para o Fut Família F.C.',
-      opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
+    { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Só a camiseta. Mesmas medidas do novo.', avisoRotulo: 'Escudo novo: ', aviso: 'o emblema será trocado do Sem Querer F.C. para o Fut Família F.C.', minimo: true,
+      opcoes: [['camiseta', 'Só camiseta']] },
     { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
       opcoes: [['kit', 'Kit (jaqueta + calça)'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
   ];
@@ -59,7 +64,7 @@
           el('h3', { text: prod.titulo }),
           el('p', { class: 'dica', text: prod.desc }),
           prod.aviso ? el('p', { class: 'aviso-ilustrativa' }, [el('b', { text: prod.avisoRotulo }), document.createTextNode(prod.aviso)]) : null,
-          prod.minimo ? el('div', { class: 'aviso-minimo', id: 'agasalho-minimo' }) : null,
+          prod.minimo ? el('div', { class: 'aviso-minimo', id: prod.chave + '-minimo' }) : null,
           el('div', { class: 'opcoes-loja' }, botoes)
         ])
       ]));
@@ -423,41 +428,41 @@
     if (!ul.children.length) ul.appendChild(el('li', { class: 'vazio', text: 'Nenhum item escolhido ainda.' }));
   }
 
-  function agasalhosNoCarrinho() {
-    return carrinho.reduce(function (s, p) { return s + (p.agasalho ? (parseInt(p.qtd, 10) || 0) : 0); }, 0);
+  function noCarrinho(chave) {
+    return carrinho.reduce(function (s, p) { return s + (p[chave] ? (parseInt(p.qtd, 10) || 0) : 0); }, 0);
   }
 
-  // Aviso do mínimo de agasalhos. Some quando o mínimo já foi atingido pelos pedidos
-  // salvos; volta se o total cair abaixo do mínimo (pedido removido ou editado).
-  function atualizarMinimo() {
-    var box = $('#agasalho-minimo');
+  // Aviso do mínimo de produção (agasalho, uniforme antigo). Some quando o mínimo já foi
+  // atingido pelos pedidos salvos; volta se o total cair abaixo (pedido removido ou editado).
+  function atualizarMinimo(chave) {
+    var box = $('#' + chave + '-minimo'), m = MINIMOS[chave];
     if (!box) return;
-    var conhecido = typeof agasalhosPedidos === 'number';
-    box.hidden = conhecido && agasalhosPedidos >= MINIMO;
+    var conhecido = typeof m.pedidos === 'number';
+    box.hidden = conhecido && m.pedidos >= m.minimo;
     if (box.hidden) return;
-    var meu = agasalhosNoCarrinho();
+    var meu = noCarrinho(chave);
     box.innerHTML = '';
     box.className = 'aviso-minimo';
-    box.appendChild(el('p', { text: 'O agasalho só será produzido se tivermos no mínimo ' + MINIMO +
-      ' agasalhos no total, somando os pedidos de todo mundo (você não precisa pedir ' + MINIMO + ').' }));
+    box.appendChild(el('p', { text: m.nome + ' só será produzido se tivermos no mínimo ' + m.minimo + ' ' + m.unidades +
+      ' no total, somando os pedidos de todo mundo (você não precisa pedir ' + m.minimo + ').' }));
     if (!conhecido) return;
-    var com = agasalhosPedidos + meu, falta = Math.max(0, MINIMO - com);
+    var com = m.pedidos + meu, falta = Math.max(0, m.minimo - com);
     var status;
     if (falta === 0) {
       box.className = 'aviso-minimo ok';
-      status = '✓ Com o seu pedido, o mínimo de ' + MINIMO + ' agasalhos será atingido!';
+      status = '✓ Com o seu pedido, o mínimo de ' + m.minimo + ' ' + m.unidades + ' será atingido!';
     } else {
-      status = 'Já temos ' + agasalhosPedidos + ' de ' + MINIMO + '. ' +
+      status = 'Já temos ' + m.pedidos + ' de ' + m.minimo + '. ' +
         (meu ? 'Contando o seu, faltam ' : 'Faltam ') + falta + ' para atingir o mínimo.';
     }
     var barra = el('div', { class: 'barra-minimo' }, [el('i')]);
-    barra.firstChild.style.width = Math.min(100, Math.round(com / MINIMO * 100)) + '%';
+    barra.firstChild.style.width = Math.min(100, Math.round(com / m.minimo * 100)) + '%';
     box.appendChild(el('strong', { text: status }));
     box.appendChild(barra);
   }
 
   function atualizarResumo() {
-    atualizarMinimo();
+    Object.keys(MINIMOS).forEach(atualizarMinimo);
     var calc = C.calcularPedido(lerPedido());
     $('#total').textContent = C.moeda(calc.total);
     $('#p1').textContent = C.moeda(calc.parcela1);
@@ -508,7 +513,8 @@
       .then(function (d) {
         if (d && d.ok) {
           reservados = d.reservados || [];
-          if (typeof d.agasalhos === 'number') agasalhosPedidos = d.agasalhos;
+          if (typeof d.agasalhos === 'number') MINIMOS.agasalho.pedidos = d.agasalhos;
+          if (typeof d.antigos === 'number') MINIMOS.antigo.pedidos = d.antigos;
           selecionados = selecionados.filter(function (id) { return reservados.indexOf(id) < 0; });
           desenharPatrocinios();
           atualizarResumo();

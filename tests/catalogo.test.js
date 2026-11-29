@@ -22,9 +22,14 @@ test('camiseta nova G2 qtd 2 soma adicional por unidade', () => {
   assert.equal(p.linhas[0].unit, 59);
 });
 
-test('kit antigo G3 custa 106', () => {
-  const p = C.calcularPedido(pedido({ pessoas: [pessoa({ antigo: { opcao: 'kit', tamanho: 'G3', tamCalcao: 'G' } })] }));
-  assert.equal(p.total, 106);
+test('camiseta antiga G3 custa 59', () => {
+  const p = C.calcularPedido(pedido({ pessoas: [pessoa({ antigo: { opcao: 'camiseta', tamanho: 'G3' } })] }));
+  assert.equal(p.total, 59);
+});
+
+test('uniforme antigo não aceita kit (só camiseta)', () => {
+  const erros = C.validarPedido(pedido({ pessoas: [pessoa({ antigo: { opcao: 'kit', tamanho: 'M', tamCalcao: 'G' } })] }));
+  assert.ok(erros.some((e) => e.includes('opção inválida no uniforme antigo')));
 });
 
 test('agasalho kit, blusa e calça', () => {

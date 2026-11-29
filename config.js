@@ -6,3 +6,6 @@ var WHATSAPP = '5519995155047';
 
 // Mínimo de agasalhos (somando todos os pedidos) para a produção acontecer.
 var AGASALHO_MINIMO = 6;
+
+// Mínimo de camisetas do uniforme antigo (somando todos os pedidos) para a produção acontecer.
+var ANTIGO_MINIMO = 10;

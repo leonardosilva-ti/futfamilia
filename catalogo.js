@@ -6,7 +6,7 @@ var Catalogo = (function () {
 
   var PRODUTOS = {
     novo: { nome: 'Uniforme novo', opcoes: { kit: 94, camiseta: 47 } },
-    antigo: { nome: 'Uniforme antigo', opcoes: { kit: 94, camiseta: 47 } },
+    antigo: { nome: 'Uniforme antigo', opcoes: { camiseta: 47 } }, // só camiseta
     agasalho: { nome: 'Agasalho', opcoes: { kit: 250, blusa: 145, calca: 105 } }
   };
 

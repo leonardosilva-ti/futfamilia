@@ -303,3 +303,15 @@ test('total de agasalhos aparece no status público, em Meu pedido e no painel',
   assert.equal(post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11988887777' }).agasalhosTotal, 4);
   assert.equal(post(ctx, { acao: 'admin', senha: props.SENHA_PAINEL }).agasalhosTotal, 4);
 });
+
+test('total de camisetas do uniforme antigo aparece no status público, em Meu pedido e no painel', () => {
+  const { ctx, props } = carregar();
+  ctx.inicializarPlanilha();
+  const status = () => resposta(ctx.doGet({ parameter: { acao: 'patrocinios' } }));
+  assert.equal(status().antigos, 0);
+  post(ctx, pedido()); // 2 camisetas antigas (ANA, qtd 2)
+  post(ctx, pedido({ pessoas: [{ nome: 'X', modelo: 'Masculino', qtd: 3, antigo: { opcao: 'camiseta', tamanho: 'G' } }] }));
+  assert.equal(status().antigos, 5);
+  assert.equal(post(ctx, { acao: 'consultarPedido', id: 'FF-0001', telefone: '11988887777' }).antigosTotal, 5);
+  assert.equal(post(ctx, { acao: 'admin', senha: props.SENHA_PAINEL }).antigosTotal, 5);
+});

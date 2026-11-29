@@ -67,9 +67,9 @@
     var recebido = soma(dados.pagamentos, 'Valor');
     $('#c-recebido').textContent = M(recebido);
     $('#c-falta').textContent = M(Math.max(0, soma(dados.pedidos, 'Total') - recebido));
-    var minimo = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
-    var agas = dados.agasalhosTotal;
-    $('#c-agasalhos').textContent = typeof agas === 'number' ? agas + '/' + minimo + (agas >= minimo ? ' ✓' : '') : '—';
+    var contagem = function (n, minimo) { return typeof n === 'number' ? n + '/' + minimo + (n >= minimo ? ' ✓' : '') : '—'; };
+    $('#c-agasalhos').textContent = contagem(dados.agasalhosTotal, typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6);
+    $('#c-antigos').textContent = contagem(dados.antigosTotal, typeof ANTIGO_MINIMO !== 'undefined' ? ANTIGO_MINIMO : 10);
     var cfg = dados.config || {};
     [['#pix', 'pix'], ['#pix-banco', 'pixBanco'], ['#pix-nome', 'pixNome']].forEach(function (c) {
       if (document.activeElement !== $(c[0])) $(c[0]).value = cfg[c[1]] || '';

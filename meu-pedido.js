@@ -113,6 +113,21 @@
     };
   }
 
+  // Mínimo de produção: só aparece enquanto o total (de todos os pedidos) estiver abaixo do mínimo.
+  function avisoMinimo(box, temProduto, totalPedidos, minimo, nome, unidades) {
+    var conhecido = typeof totalPedidos === 'number';
+    var total = conhecido ? totalPedidos : 0;
+    box.hidden = !temProduto || (conhecido && total >= minimo);
+    if (box.hidden) return;
+    box.className = 'aviso-minimo';
+    box.innerHTML = '';
+    box.appendChild(el('p', { text: nome + ' só será produzido se tivermos no mínimo ' + minimo + ' ' + unidades + ' no total, somando os pedidos de todo mundo.' }));
+    if (!conhecido) return;
+    box.appendChild(el('strong', { text: 'Até agora: ' + total + ' de ' + minimo + '. Faltam ' + (minimo - total) + ' para atingir o mínimo.' }));
+    var barra = el('div', { class: 'barra-minimo' }, [el('i')]);
+    barra.firstChild.style.width = Math.round(total / minimo * 100) + '%';
+    box.appendChild(barra);
+  }
   function mostrar() {
     var M = C.moeda, p = dados.pedido;
     var total = Number(p['Total']) || 0, pago = Number(dados.pago) || 0;
@@ -166,25 +181,12 @@
     var temAgasalho = dados.itens.some(function (it) { return it['Produto'] === 'Agasalho'; });
     var temNovo = dados.itens.some(function (it) { return it['Produto'] === 'Uniforme novo'; });
     $('#mp-ilustrativa').hidden = !(temAgasalho || temNovo);
-    $('#mp-escudo').hidden = !dados.itens.some(function (it) { return it['Produto'] === 'Uniforme antigo'; });
-    // Mínimo de agasalhos: só aparece enquanto o total (de todos os pedidos) estiver abaixo do mínimo.
-    var box = $('#mp-minimo');
-    var minimo = typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6;
-    var conhecido = typeof dados.agasalhosTotal === 'number';
-    var total = conhecido ? dados.agasalhosTotal : 0;
-    box.hidden = !temAgasalho || (conhecido && total >= minimo);
-    if (!box.hidden) {
-      var falta = minimo - total;
-      box.className = 'aviso-minimo';
-      box.innerHTML = '';
-      box.appendChild(el('p', { text: 'O agasalho só será produzido se tivermos no mínimo ' + minimo + ' agasalhos no total, somando os pedidos de todo mundo.' }));
-      if (conhecido) {
-        box.appendChild(el('strong', { text: 'Até agora: ' + total + ' de ' + minimo + '. Faltam ' + falta + ' para atingir o mínimo.' }));
-        var barra = el('div', { class: 'barra-minimo' }, [el('i')]);
-        barra.firstChild.style.width = Math.round(total / minimo * 100) + '%';
-        box.appendChild(barra);
-      }
-    }
+    var temAntigo = dados.itens.some(function (it) { return it['Produto'] === 'Uniforme antigo'; });
+    $('#mp-escudo').hidden = !temAntigo;
+    avisoMinimo($('#mp-minimo'), temAgasalho, dados.agasalhosTotal,
+      typeof AGASALHO_MINIMO !== 'undefined' ? AGASALHO_MINIMO : 6, 'O agasalho', 'agasalhos');
+    avisoMinimo($('#mp-minimo-antigo'), temAntigo, dados.antigosTotal,
+      typeof ANTIGO_MINIMO !== 'undefined' ? ANTIGO_MINIMO : 10, 'O uniforme antigo', 'camisetas do uniforme antigo');
     $('#mp-obs').hidden = !p['Observações'];
     $('#mp-obs').textContent = 'Observações: ' + (p['Observações'] || '');
 

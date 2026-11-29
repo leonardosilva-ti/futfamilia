@@ -69,7 +69,7 @@ function trocarSenha(nova) {
 
 function doGet(e) {
   var acao = e && e.parameter && e.parameter.acao;
-  if (acao === 'patrocinios') return json_({ ok: true, reservados: reservados_(), agasalhos: totalAgasalhos_() });
+  if (acao === 'patrocinios') return json_({ ok: true, reservados: reservados_(), agasalhos: totalAgasalhos_(), antigos: totalAntigos_() });
   return json_({ ok: true, servico: 'futfamilia' });
 }
 
@@ -139,12 +139,14 @@ function registrarPedido_(pedido) {
   }
 }
 
-// Unidades de agasalho (qualquer opção) somando todos os pedidos.
-function totalAgasalhos_() {
+// Unidades de um produto (qualquer opção) somando todos os pedidos.
+function totalProduto_(produto) {
   return lerAba_(ABAS.itens).reduce(function (s, it) {
-    return s + (it['Produto'] === 'Agasalho' ? (Number(it['Qtd']) || 0) : 0);
+    return s + (it['Produto'] === produto ? (Number(it['Qtd']) || 0) : 0);
   }, 0);
 }
+function totalAgasalhos_() { return totalProduto_('Agasalho'); }
+function totalAntigos_() { return totalProduto_('Uniforme antigo'); }
 
 function senhaOk_(senha) {
   var certa = PropertiesService.getScriptProperties().getProperty('SENHA_PAINEL');
@@ -164,6 +166,7 @@ function painel_(senha) {
     patrocinios: lerAba_(ABAS.patrocinios),
     pagamentos: lerAba_(ABAS.pagamentos),
     agasalhosTotal: totalAgasalhos_(),
+    antigosTotal: totalAntigos_(),
     config: config_()
   };
 }
@@ -351,7 +354,8 @@ function detalhesPedido_(id, acesso) {
     pixBanco: pix.pixBanco,
     pixNome: pix.pixNome,
     edicaoLiberada: completo && edicaoCliente_(),
-    agasalhosTotal: totalAgasalhos_()
+    agasalhosTotal: totalAgasalhos_(),
+    antigosTotal: totalAntigos_()
   };
 }
 
