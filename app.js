@@ -19,7 +19,7 @@
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
     { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Só a camiseta. Mesmas medidas do novo.', avisoRotulo: 'Escudo novo: ', aviso: 'o emblema será trocado do Sem Querer F.C. para o Fut Família F.C.', minimo: true,
       opcoes: [['camiseta', 'Só camiseta']] },
-    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', desc: 'Jaqueta e calça. Só modelo masculino.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
+    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', fotoGrande: true, desc: 'Jaqueta e calça. Só modelo masculino.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
       opcoes: [['kit', 'Kit (jaqueta + calça)'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
   ];
 
@@ -56,7 +56,7 @@
         b.addEventListener('click', function () { abrirJanela(prod, o); });
         return b;
       });
-      loja.appendChild(el('article', { class: 'produto-loja' }, [
+      loja.appendChild(el('article', { class: prod.fotoGrande ? 'produto-loja foto-grande' : 'produto-loja' }, [
         el('a', { href: prod.foto, target: '_blank', rel: 'noopener', class: 'produto-foto', 'data-zoom': prod.titulo, title: 'Toque para ampliar' }, [
           el('img', { src: prod.foto, alt: prod.titulo, loading: 'lazy' })
         ]),
