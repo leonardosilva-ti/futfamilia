@@ -19,7 +19,7 @@
       opcoes: [['kit', 'Kit completo'], ['camiseta', 'Só camiseta']] },
     { chave: 'antigo', titulo: 'Uniforme antigo', foto: 'img/kit-antigo.jpg', desc: 'Só a camiseta. Mesmas medidas do novo.', avisoRotulo: 'Escudo novo: ', aviso: 'o emblema será trocado do Sem Querer F.C. para o Fut Família F.C.', minimo: true,
       opcoes: [['camiseta', 'Só camiseta']] },
-    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', fotoGrande: true, desc: 'Jaqueta e calça. Só modelo masculino.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
+    { chave: 'agasalho', titulo: 'Agasalho', foto: 'img/agasalho.jpg', fotoExtra: { src: 'img/calca.jpg', titulo: 'Calça do agasalho' }, fotoGrande: true,desc: 'Jaqueta e calça. Só modelo masculino.', avisoRotulo: 'Imagem ilustrativa: ', aviso: 'a arte final ainda será enviada pela empresa que vai confeccionar.', minimo: true,
       opcoes: [['kit', 'Kit (jaqueta + calça)'], ['blusa', 'Só jaqueta'], ['calca', 'Só calça']] }
   ];
 
@@ -44,6 +44,12 @@
   });
 
   // ---------- loja ----------
+  function fotoLoja(src, titulo) {
+    return el('a', { href: src, target: '_blank', rel: 'noopener', class: 'produto-foto', 'data-zoom': titulo, title: 'Toque para ampliar' }, [
+      el('img', { src: src, alt: titulo, loading: 'lazy' })
+    ]);
+  }
+
   function desenharLoja() {
     var loja = $('#loja');
     LOJA.forEach(function (prod) {
@@ -57,8 +63,9 @@
         return b;
       });
       loja.appendChild(el('article', { class: prod.fotoGrande ? 'produto-loja foto-grande' : 'produto-loja' }, [
-        el('a', { href: prod.foto, target: '_blank', rel: 'noopener', class: 'produto-foto', 'data-zoom': prod.titulo, title: 'Toque para ampliar' }, [
-          el('img', { src: prod.foto, alt: prod.titulo, loading: 'lazy' })
+        el('div', { class: 'produto-fotos' }, [
+          fotoLoja(prod.foto, prod.titulo),
+          prod.fotoExtra ? fotoLoja(prod.fotoExtra.src, prod.fotoExtra.titulo) : null
         ]),
         el('div', { class: 'produto-info' }, [
           el('h3', { text: prod.titulo }),
